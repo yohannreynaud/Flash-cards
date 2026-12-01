@@ -550,8 +550,9 @@ body.no-scroll { overflow: hidden; overscroll-behavior: none; touch-action: none
   text-align: center;
   overflow-wrap: anywhere;
 }
-.stack-head, .stack-example-group { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
+.stack-head, .stack-example-group, .stack-example-translation { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
 .stack-example-slot { margin-top: var(--example-drop); position: relative; display: flex; justify-content: center; width: 100%; }
+.stack-example-translation { position: relative; width: 100%; }
 .stack-btn { position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .stack-word { font-size: 3.5rem; font-size: min(5.5rem, 16cqh); line-height: 1.1; }
 .stack-word.long { font-size: 2.2rem; font-size: min(3rem, 9cqh); }

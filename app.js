@@ -49,6 +49,7 @@ let progress = new Map();    // card id -> { id, box, fails } (fails: consecutiv
 let current = null;
 let revealed = false;         // answers (swipes) only count once the back has been seen
 let hinted = false;           // the hint (the card's example) is shown on the front
+let translated = false;       // the example's pinyin and translation are shown on the back
 // The last answer, kept so it can be undone until the next card is flipped:
 // { card, result, entry: copy of its progress before, added: ids put in box 1 by it, bestScore }.
 let lastAnswer = null;
@@ -491,7 +492,8 @@ els.hintBtn.addEventListener('click', showHint);
 // same place and size. The back only makes more of them visible: the word's pinyin and meaning
 // under the word, and the example's pinyin and meaning under the example. On the front they are
 // there but invisible, so they keep their room and nothing moves when the card is flipped.
-// The "Exemple" button is on both faces until tapped; then the example shows in its place on both.
+// On the front, an "Exemple" button stands for the example until tapped. The back always shows
+// the example, but its pinyin and translation stay hidden under a "Traduction" button.
 // ------------------------------
 // Decks using this layout, with the label of their example button.
 const STACKED_DECKS = new Map([['hsk1', 'Exemple'], ['english-c1', 'Example']]);
@@ -515,29 +517,37 @@ function stackFace(card, back) {
   head.append(word, stackPart('stack-pinyin', card.pronunciation || '', back), stackPart('stack-meaning', card.back, back));
   if (!card.example) return [head];
 
-  // The example always keeps its room (invisible until the button is tapped), so the content
-  // can be centered on the card without moving when the example appears. The button sits
-  // over that room, at its top, and disappears once tapped.
+  // The example always keeps its room (invisible until shown), so the content can be centered
+  // on the card without moving when the example appears or the card is flipped. Each button
+  // sits over the room of what it reveals, at its top, and disappears once tapped.
   const slot = stackPart('stack-example-slot');
-  const example = stackPart('stack-example-group', '', hinted);
-  example.append(stackPart('stack-example', card.example),
-    stackPart('stack-example-pinyin', card.examplePronunciation || '', back),
-    stackPart('stack-example-meaning', card.exampleTranslation || '', back));
+  const example = stackPart('stack-example-group', '', back || hinted);
+  example.append(stackPart('stack-example', card.example));
+  const hasTranslation = Boolean(card.examplePronunciation || card.exampleTranslation);
+  if (hasTranslation) {
+    const translation = stackPart('stack-example-translation');
+    translation.append(stackPart('stack-example-pinyin', card.examplePronunciation || '', back && translated),
+      stackPart('stack-example-meaning', card.exampleTranslation || '', back && translated));
+    if (back && !translated) translation.append(stackButton('Traduction', showStackedTranslation));
+    example.append(translation);
+  }
   slot.append(example);
-  if (hinted) return [head, slot];
+  if (!back && !hinted) slot.append(stackButton(STACKED_DECKS.get(activeDeck.id), showStackedExample));
+  return [head, slot];
+}
 
-  // A span, not a button: the card itself is a button.
+// A span, not a button: the card itself is a button.
+function stackButton(label, onTap) {
   const button = stackPart('hint-btn stack-btn');
   button.innerHTML = EXAMPLE_ICON;
-  button.append(STACKED_DECKS.get(activeDeck.id));
+  button.append(label);
   button.setAttribute('role', 'button');
   button.tabIndex = 0;
-  button.addEventListener('click', showStackedExample);
+  button.addEventListener('click', onTap);
   button.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') showStackedExample(event);
+    if (event.key === 'Enter' || event.key === ' ') onTap(event);
   });
-  slot.append(button);
-  return [head, slot];
+  return button;
 }
 
 function renderStack(card) {
@@ -553,6 +563,14 @@ function showStackedExample(event) {
   event.preventDefault();
   if (swipe.dragged || !current?.example) return;
   hinted = true;
+  renderStack(current);
+}
+
+function showStackedTranslation(event) {
+  event.stopPropagation();   // inside the card: tapping it must not flip the card
+  event.preventDefault();
+  if (swipe.dragged || !current) return;
+  translated = true;
   renderStack(current);
 }
 els.hintBtn.addEventListener('keydown', event => {
@@ -750,6 +768,7 @@ function showNext(arrivedBox) {
   current = drawCard();
   revealed = false;
   hinted = false;
+  translated = false;
   renderChart(arrivedBox);
   renderScore();
   renderModeLabel();
@@ -768,7 +787,7 @@ function answer(result) {
   if (practice) {
     // Only the virtual box changes: the real box, the score and the stats stay as they are.
     const before = practice.boxes.get(current.id) ?? 0;
-    const undo = { card: current, result, entry: { ...progress.get(current.id) }, bestScore, hinted, ghost: ghostOf(els.card), added: [], virtualBox: before };
+    const undo = { card: current, result, entry: { ...progress.get(current.id) }, bestScore, hinted, translated, ghost: ghostOf(els.card), added: [], virtualBox: before };
     if (result === 'known') practice.boxes.set(current.id, before + 1);
     if (result === 'again') practice.boxes.set(current.id, 0);
     savePractice();
@@ -781,7 +800,7 @@ function answer(result) {
   }
   const p = progress.get(current.id);
   const before = p.box;
-  const undo = { card: current, result, entry: { ...p }, bestScore, hinted, ghost: ghostOf(els.card) };
+  const undo = { card: current, result, entry: { ...p }, bestScore, hinted, translated, ghost: ghostOf(els.card) };
   if (result === 'known') { p.box++; p.fails = 0; }
   if (result === 'again') { p.box = 1; p.fails = (p.fails || 0) + 1; }
   // "Garder" is neither a success nor a failure: the streak of failures is left as is.
@@ -851,6 +870,7 @@ function undoAnswer() {
   current = undo.card;
   revealed = true;
   hinted = undo.hinted;
+  translated = undo.translated;
   // Shown straight on its back, without the flip animation: the answer was already seen.
   els.card.style.transition = 'none';
   els.card.classList.add('flipped');
