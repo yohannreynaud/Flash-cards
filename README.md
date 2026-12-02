@@ -15,7 +15,7 @@ An offline flashcard PWA for learning HSK 3.0 Chinese vocabulary (French meaning
 
 ## Importing a deck
 
-On the **Decks** page, **Import Deck** reads a CSV file (UTF-8, `,` or `;` separator) with one card per row. The same instructions are shown under the button.
+On the **Decks** page, **Import Deck** reads a CSV file (UTF-8, `,` or `;` separator) with one card per row. The same instructions are shown under the button. **Copier les instructions pour une IA** copies a self-contained French prompt (`AI_DECK_PROMPT` in `app.js`) to paste into an AI assistant so it writes a deck in this format; keep it in line with `cardsFromCsv` in `db.js`.
 
 ### Columns
 

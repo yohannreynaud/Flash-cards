@@ -1244,6 +1244,75 @@ async function removeDeck(deck) {
   showToast('✅ Deck supprimé');
 }
 
+// Everything an AI assistant needs to write a deck the import accepts, copied by the
+// "Copier les instructions pour une IA" button. Keep it in line with cardsFromCsv (db.js).
+const AI_DECK_PROMPT = `Crée un deck de flashcards pour mon application de révision (système de Leitner, sens en français). Livre le résultat sous forme d'un fichier CSV que je pourrai importer.
+
+Ma demande : [langue, niveau ou thème, nombre de mots]
+
+FORMAT DU FICHIER
+- CSV encodé en UTF-8, séparateur virgule, une carte par ligne.
+- Toute cellule contenant une virgule, un guillemet ou un retour à la ligne doit être entre guillemets doubles ; un guillemet à l'intérieur s'écrit "".
+- Une cellule peut tenir sur plusieurs lignes si elle est entre guillemets (indispensable pour la colonne Éléments).
+- Commence par cette ligne d'en-tête, exactement :
+Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
+- L'en-tête doit commencer par « Recto,Verso », sinon il est importé comme une carte. Les autres colonnes sont reconnues par leur nom : on peut en omettre une (colonne absente de l'en-tête) ou laisser la cellule vide.
+- Une ligne sans recto ou sans verso est ignorée. Pas de ligne vide ni de commentaire.
+
+COLONNES
+1. Recto : le mot ou l'expression à apprendre, tel qu'il est demandé au recto.
+2. Verso : son sens en français, court (plusieurs sens séparés par des virgules, précision éventuelle entre parenthèses).
+3. Prononciation : affichée en couleur au verso.
+4. Exemple : une phrase courte et naturelle utilisant le mot, dans la langue apprise. Elle sert aussi d'indice au recto : elle ne doit pas contenir la traduction.
+5. Pinyin de l'exemple : la prononciation de la phrase d'exemple (pinyin pour le chinois, kana pour le japonais), vide pour les langues à alphabet latin.
+6. Traduction : la traduction française de la phrase d'exemple.
+7. Éléments : les éléments remarquables du mot, un par ligne, au format « élément : explication » (coupé au premier deux-points). Facultatif.
+
+SELON LA LANGUE
+- Chinois : Recto = caractères seuls, sans pinyin (ex. 我们). Prononciation = pinyin avec les accents de ton (ex. wǒmen). Pinyin de l'exemple = pinyin de la phrase avec accents et ponctuation (ex. Wǒmen shì péngyou.). Éléments = un caractère ou composant par ligne : sa clé (radical) et sa partie phonétique, avec leur sens (ex. 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)). L'application relie automatiquement les mots qui partagent un caractère, et la recherche accepte le pinyin avec ou sans tons.
+- Japonais : Recto = le mot tel qu'il s'écrit (kanji ou kana). Prononciation = kana puis rōmaji entre parenthèses (ex. わたし (watashi)) ; le rōmaji est indispensable à la recherche. Pinyin de l'exemple = la phrase en kana, mots séparés par des espaces (ex. わたしは がくせいです。). Éléments = pour chaque kanji : sens et lectures (ex. 私 : privé, personnel ; aussi « je » (シ / わたくし)).
+- Autres langues (anglais, espagnol…) : Prononciation = API entre barres obliques (ex. /ˈmɪtɪɡeɪt/). Pinyin de l'exemple et Éléments en général vides. Au recto, les articles (a, an, the), « sth », « sb », « + adj » et le texte entre parenthèses s'affichent en gris : on peut les utiliser pour indiquer la construction (ex. to undermine sth/sb).
+
+EXEMPLES DE LIGNES
+Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
+我们,nous,wǒmen,我们是朋友。,Wǒmen shì péngyou.,Nous sommes amis.,"我 : je, moi ; 手 (main) + 戈 (hallebarde)
+们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)"
+私,"je, moi",わたし (watashi),私は学生です。,わたしは がくせいです。,Je suis étudiant.,"私 : privé, personnel ; aussi « je » (シ / わたくし)"
+to undermine sth/sb,"saper, affaiblir",/ˌʌndəˈmaɪn/,Constant criticism can undermine a child's confidence.,,Les critiques constantes peuvent saper la confiance d'un enfant.,
+
+CONSIGNES
+- Pas de doublon de recto ; classe les mots du plus courant au moins courant.
+- Vérifie que chaque ligne a bien 7 cellules et que les guillemets sont équilibrés.
+- Donne le fichier CSV complet, sans texte avant ou après dans le fichier.`;
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Older Safari or no permission: copy through a hidden text field.
+    const area = Object.assign(document.createElement('textarea'), { value: text });
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (!ok) throw new Error('copy refused');
+  }
+}
+
+document.getElementById('copy-ai-prompt').addEventListener('click', async () => {
+  try {
+    await copyText(AI_DECK_PROMPT);
+    showToast('✅ Instructions copiées');
+  } catch (err) {
+    console.error('[COPY] Erreur', err);
+    showToast('⚠︎ Copie impossible');
+  }
+});
+
 const deckFile = document.getElementById('deck-file');
 
 document.getElementById('import-deck').addEventListener('click', () => {
