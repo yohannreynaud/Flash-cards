@@ -153,21 +153,27 @@
     <button id="import-deck" class="btn-secondary btn-block" type="button">Import Deck</button>
     <input id="deck-file" type="file" accept=".csv,text/csv,text/plain" hidden>
     <div class="settings-desc import-help">
-      <p>Le fichier doit être un CSV avec une carte par ligne et deux colonnes : le recto, puis le verso. Des colonnes facultatives peuvent suivre :</p>
+      <p>Le fichier doit être un CSV avec une carte par ligne et au moins deux colonnes : le recto, puis le verso. Des colonnes facultatives peuvent suivre, dans cet ordre :</p>
       <ul>
-        <li><b>Prononciation</b> : affichée en couleur au verso.</li>
-        <li><b>Exemple</b> : le mot en situation (phrase, groupe de mots).</li>
+        <li><b>Prononciation</b> : affichée en couleur au verso (pinyin, kana et rōmaji, API…).</li>
+        <li><b>Exemple</b> : le mot en situation (phrase, groupe de mots). Il sert aussi d'indice au recto.</li>
         <li><b>Traduction</b> : la traduction de l'exemple.</li>
         <li><b>Éléments</b> : les éléments remarquables du mot, un par ligne, au format « élément : explication ».</li>
-        <li><b>Pinyin de l'exemple</b> : la prononciation de l'exemple, affichée sous celui-ci quand on le touche (comme la traduction).</li>
+        <li><b>Pinyin de l'exemple</b> (ou <b>Prononciation de l'exemple</b>) : affiché sous l'exemple quand on le touche, comme la traduction.</li>
       </ul>
-      <p>L'exemple et les éléments s'affichent dans une fiche en glissant le verso de la carte vers le haut.</p>
+      <p>L'exemple, sa traduction et les éléments s'affichent dans une fiche en glissant le verso de la carte vers le haut.</p>
       <ul>
         <li>Séparateur : virgule ou point-virgule.</li>
-        <li>Une cellule peut tenir sur plusieurs lignes (par exemple prononciation puis traduction) si elle est entre guillemets.</li>
-        <li>Une première ligne d'en-tête « Recto,Verso,Prononciation,Exemple,Traduction,Éléments » est facultative. Avec elle, les colonnes sont reconnues par leur nom : on peut en omettre ou changer leur ordre. Sans elle, l'ordre ci-dessus est utilisé.</li>
+        <li>Une cellule peut tenir sur plusieurs lignes si elle est entre guillemets (utile pour les éléments).</li>
+        <li>Une première ligne d'en-tête est facultative, par exemple « Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments ». Elle doit commencer par « Recto,Verso » (ou « Front,Back ») ; les autres colonnes sont alors reconnues par leur nom, dans n'importe quel ordre, et peuvent être omises. Sans en-tête, l'ordre de la liste ci-dessus est utilisé. Un en-tête qui ne commence pas par « Recto,Verso » est importé comme une carte.</li>
       </ul>
-      <p>Exemple :<br><code>我们,nous,wǒmen</code><br><code>好,bien,hǎo,你好,bonjour,"女 : femme<br>子 : enfant"</code></p>
+      <p>Selon la langue :</p>
+      <ul>
+        <li><b>Chinois</b> : caractères seuls au recto, pinyin avec accents dans « Prononciation » (pas dans le recto), pinyin de la phrase dans « Pinyin de l'exemple », composants des caractères dans « Éléments ». La fiche liste aussi les autres mots du deck qui partagent un caractère, et la recherche trouve le pinyin avec ou sans tons.</li>
+        <li><b>Japonais</b> : même principe, avec « kana (rōmaji) » dans « Prononciation » (ex. <code>わたし (watashi)</code>) pour pouvoir chercher en rōmaji, et la phrase en kana dans « Prononciation de l'exemple ». Les mots partageant un kanji sont aussi listés.</li>
+        <li><b>Autres langues</b> (anglais…) : souvent sans « Éléments » ni prononciation de l'exemple. Au recto, les articles, « sth », « sb », « + adj » et le texte entre parenthèses s'affichent en gris.</li>
+      </ul>
+      <p>Exemple :<br><code>Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments</code><br><code>我们,nous,wǒmen,我们是朋友。,Wǒmen shì péngyou.,Nous sommes amis.,"我 : je, moi<br>们 : marque du pluriel"</code></p>
     </div>
   </section>
 
