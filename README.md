@@ -1,6 +1,6 @@
 # HSK Flashcards
 
-**👉 Ouvrir l'app : [yohannreynaud.github.io/flash-cards](https://yohannreynaud.github.io/flash-cards/)**
+**👉 Ouvrir l'app : [yohannreynaud.github.io/Flash-cards](https://yohannreynaud.github.io/Flash-cards/)**
 
 An offline flashcard PWA for learning HSK 3.0 Chinese vocabulary (French meanings), built for iPhone.
 
@@ -15,7 +15,7 @@ An offline flashcard PWA for learning HSK 3.0 Chinese vocabulary (French meaning
 
 ## Use it on iPhone
 
-1. Open [yohannreynaud.github.io/flash-cards](https://yohannreynaud.github.io/flash-cards/) in Safari.
+1. Open [yohannreynaud.github.io/Flash-cards](https://yohannreynaud.github.io/Flash-cards/) in Safari.
 2. Share → **Add to Home Screen**.
 3. Launch it once while online. After that it works offline.
 
