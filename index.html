@@ -65,6 +65,13 @@
     <button id="update-btn" class="update-btn" type="button">Mettre à jour</button>
   </div>
 
+  <!-- Shown once after the user tapped "Mettre à jour": the latest commit on GitHub. -->
+  <div id="updated-banner" class="update-banner" role="status" hidden>
+    <span>✨ L'app a été mise à jour.</span>
+    <a id="updated-link" class="update-btn" href="https://github.com/yohannreynaud/Flash-cards/commit/main" target="_blank" rel="noopener">Voir les nouveautés</a>
+    <button id="updated-close" class="icon-btn updated-close" type="button" aria-label="Fermer">✕</button>
+  </div>
+
   <div id="page-flashcards" class="page" data-title="HSK 1">
     <main>
       <div id="fail-banner" class="fail-banner" role="status" hidden>

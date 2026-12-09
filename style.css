@@ -324,6 +324,9 @@ header h1 { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellip
 }
 
 .update-banner[hidden] { display: none; }
+.update-banner span { flex: 1; }
+a.update-btn { text-decoration: none; }
+.updated-close { flex: none; width: 32px; height: 32px; color: var(--bg); }
 
 /* End of a full evaluation. */
 .eval-done { z-index: 25; display: flex; align-items: center; justify-content: center; padding: 24px; }

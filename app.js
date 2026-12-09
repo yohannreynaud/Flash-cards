@@ -1891,11 +1891,27 @@ let reloadOnUpdate = false;
 function showUpdateBanner(reg) {
   updateBanner.hidden = false;
   document.getElementById('update-btn').onclick = () => {
+    // After the reload, a banner offers to see what changed.
+    try { localStorage.setItem('justUpdated', '1'); } catch {}
     if (!reg.waiting) return window.location.reload();
     reloadOnUpdate = true;
     reg.waiting.postMessage({ type: 'SKIP_WAITING' });
   };
 }
+
+// After an update the user asked for: what changed is the latest commit on GitHub.
+function showUpdatedBanner() {
+  try {
+    if (!localStorage.getItem('justUpdated')) return;
+    localStorage.removeItem('justUpdated');
+  } catch { return; }
+  const banner = document.getElementById('updated-banner');
+  banner.hidden = false;
+  const hide = () => { banner.hidden = true; };
+  document.getElementById('updated-close').addEventListener('click', hide);
+  document.getElementById('updated-link').addEventListener('click', hide);
+}
+showUpdatedBanner();
 
 async function registerServiceWorker() {
   const reg = await navigator.serviceWorker.register('sw.js');

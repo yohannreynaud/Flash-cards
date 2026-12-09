@@ -78,7 +78,7 @@ What this means when preparing a file:
 
 When you change any file, bump `CACHE_VERSION` in `sw.js` so the phone downloads the new version.
 
-The app checks for a new `sw.js` each time it comes back to the foreground (and every hour while open). The new version installs in the background, then a banner "Une nouvelle version est disponible" appears; tapping **Mettre à jour** activates it and reloads the page. No manual hard reset needed.
+The app checks for a new `sw.js` each time it comes back to the foreground (and every hour while open). The new version installs in the background, then a banner "Une nouvelle version est disponible" appears; tapping **Mettre à jour** activates it and reloads the page. After the reload, a second banner offers **Voir les nouveautés**, a link to the latest commit on `main` on GitHub (shown once). No manual hard reset needed.
 
 ## Run locally
 
