@@ -1068,6 +1068,7 @@ function renderMode() {
     option.addEventListener('click', () => {
       toggleModeMenu(false);
       setMode(name);
+      if (name === 'normal' && current) showToast('Normal : les réponses font monter ou redescendre les cartes de boîte');
       if (name === 'evaluation' && current) showToast(`Évaluation : chacune des ${evaluation.total} cartes passera une fois`);
       if (name === 'training' && current) showToast('Entraînement : les réponses ne sont pas comptées');
     });
