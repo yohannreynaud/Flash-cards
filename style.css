@@ -777,3 +777,50 @@ footer { padding: 0 20px 20px; }
   cursor: pointer;
 }
 .sheet-previous[hidden] { display: none; }
+
+/* Decks page: actions under each deck, and two buttons side by side. */
+#deck-list li { flex-wrap: wrap; }
+.deck-actions { flex-basis: 100%; display: flex; gap: 8px; padding: 0 0 12px; }
+.deck-actions button {
+  padding: 6px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.deck-actions .deck-add { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.deck-buttons { display: flex; gap: 8px; margin-top: 16px; }
+.deck-buttons > button { flex: 1; }
+#page-deck-cards .deck-buttons { margin: 0 0 12px; }
+.search-results li span.search-deck.custom-tag { color: var(--accent); }
+
+/* Card form: adding a card by hand, or editing one. */
+.field {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem; /* 16px or more: iOS doesn't zoom into the field */
+}
+textarea.field { resize: vertical; }
+.field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.form-label { display: block; margin: 14px 0 6px; font-weight: 600; }
+.form-label .required { color: var(--accent); }
+.form-help { margin-top: 4px; }
+.form-help:empty { display: none; }
+.form-group { padding-bottom: 14px; border-bottom: 1px solid rgba(127, 127, 127, 0.2); }
+.form-group .form-label:first-child { margin-top: 0; }
+#form-deck { margin: 0; }
+.more-fields { margin-top: 16px; }
+.more-fields summary { padding: 8px 0; color: var(--accent); font-weight: 600; cursor: pointer; }
+.form-actions { margin-top: 20px; }
+.form-delete { color: var(--accent); }
+.form-delete[hidden] { display: none; }
+.deck-cards-filter { margin-bottom: 0; }

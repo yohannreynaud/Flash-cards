@@ -150,11 +150,15 @@
 
   <section id="page-decks" class="page content" data-title="Decks" hidden>
     <ul id="deck-list" class="rows"></ul>
-    <button id="import-deck" class="btn-secondary btn-block" type="button">Import Deck</button>
+    <div class="deck-buttons">
+      <button id="new-deck" class="btn-secondary" type="button">Nouveau deck</button>
+      <button id="import-deck" class="btn-secondary" type="button">Import Deck</button>
+    </div>
     <input id="deck-file" type="file" accept=".csv,text/csv,text/plain" hidden>
     <button id="copy-ai-prompt" class="btn-secondary btn-block" type="button">Copier les instructions pour une IA</button>
     <div class="settings-desc import-help">
-      <p>Ce bouton copie un texte à coller dans un assistant IA (Claude, ChatGPT…) avec tout ce qu'il faut pour créer un deck importable : ajoutez-y la langue, le niveau et le nombre de mots voulus.</p>
+      <p><b>Nouveau deck</b> crée un deck vide à remplir à la main. Chaque deck a aussi un bouton <b>+ Ajouter une carte</b>, et <b>Cartes</b> pour modifier, supprimer ou exporter ses cartes en CSV. Les nouvelles cartes arrivent dans la Boîte 0. Les cartes ajoutées aux decks intégrés sont marquées « perso » et conservées lors des mises à jour du deck.</p>
+      <p><b>Copier les instructions pour une IA</b> copie un texte à coller dans un assistant IA (Claude, ChatGPT…) avec tout ce qu'il faut pour créer un deck importable : ajoutez-y la langue, le niveau et le nombre de mots voulus.</p>
       <p>Le fichier doit être un CSV avec une carte par ligne et au moins deux colonnes : le recto, puis le verso. Des colonnes facultatives peuvent suivre, dans cet ordre :</p>
       <ul>
         <li><b>Prononciation</b> : affichée en couleur au verso (pinyin, kana et rōmaji, API…).</li>
@@ -177,6 +181,65 @@
       </ul>
       <p>Exemple :<br><code>Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments</code><br><code>我们,nous,wǒmen,我们是朋友。,Wǒmen shì péngyou.,Nous sommes amis.,"我 : je, moi<br>们 : marque du pluriel"</code></p>
     </div>
+  </section>
+
+  <!-- Opened from the Decks page: the cards of one deck, to edit or delete them. -->
+  <section id="page-deck-cards" class="page content" data-title="Cartes" hidden>
+    <div class="deck-buttons">
+      <button id="deck-cards-add" class="btn-danger" type="button">+ Ajouter une carte</button>
+      <button id="deck-cards-export" class="btn-secondary" type="button">Exporter en CSV</button>
+    </div>
+    <input id="deck-cards-filter" class="field deck-cards-filter" type="search" placeholder="Filtrer les cartes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Filtrer les cartes">
+    <p id="deck-cards-status" class="settings-desc search-status"></p>
+    <ul id="deck-cards-list" class="rows search-results"></ul>
+    <button id="deck-cards-back" class="btn-secondary btn-block" type="button">← Retour aux decks</button>
+  </section>
+
+  <!-- Adding a card by hand (and creating a deck first, from "Nouveau deck"), or editing one.
+       The labels and examples follow the deck's language. -->
+  <section id="page-card-form" class="page content" data-title="Nouvelle carte" hidden>
+    <form id="card-form" class="card-form" novalidate>
+      <div id="deck-fields" class="form-group" hidden>
+        <label class="form-label" for="f-deck-name">Nom du deck <span class="required">*</span></label>
+        <input id="f-deck-name" class="field" type="text" autocomplete="off" placeholder="Mon deck">
+        <label class="form-label" for="f-deck-language">Langue</label>
+        <select id="f-deck-language" class="field">
+          <option value="zh">Chinois</option>
+          <option value="ja">Japonais</option>
+          <option value="en">Anglais</option>
+          <option value="other">Autre</option>
+        </select>
+      </div>
+      <p id="form-deck" class="settings-desc"></p>
+      <label class="form-label" for="f-front">Recto <span class="required">*</span></label>
+      <input id="f-front" class="field" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <p id="f-front-help" class="settings-desc form-help"></p>
+      <label class="form-label" for="f-back">Verso (sens en français) <span class="required">*</span></label>
+      <input id="f-back" class="field" type="text" autocomplete="off">
+      <label id="f-pronunciation-label" class="form-label" for="f-pronunciation">Prononciation</label>
+      <input id="f-pronunciation" class="field" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <p id="f-pronunciation-help" class="settings-desc form-help"></p>
+      <details id="more-fields" class="more-fields">
+        <summary>Plus de champs</summary>
+        <label class="form-label" for="f-example">Exemple</label>
+        <textarea id="f-example" class="field" rows="2" autocapitalize="off" spellcheck="false"></textarea>
+        <p class="settings-desc form-help">Une phrase avec le mot. Elle sert aussi d'indice au recto.</p>
+        <div id="f-example-pronunciation-group">
+          <label id="f-example-pronunciation-label" class="form-label" for="f-example-pronunciation">Prononciation de l'exemple</label>
+          <textarea id="f-example-pronunciation" class="field" rows="2" autocapitalize="off" spellcheck="false"></textarea>
+        </div>
+        <label class="form-label" for="f-translation">Traduction de l'exemple</label>
+        <textarea id="f-translation" class="field" rows="2"></textarea>
+        <label class="form-label" for="f-elements">Éléments remarquables</label>
+        <textarea id="f-elements" class="field" rows="3" autocapitalize="off" spellcheck="false"></textarea>
+        <p class="settings-desc form-help">Un par ligne, au format « élément : explication ».</p>
+      </details>
+      <div class="deck-buttons form-actions">
+        <button id="form-cancel" class="btn-secondary" type="button">Terminer</button>
+        <button id="form-submit" class="btn-danger" type="submit">Ajouter</button>
+      </div>
+      <button id="form-delete" class="btn-secondary btn-block form-delete" type="button" hidden>Supprimer la carte</button>
+    </form>
   </section>
 
   <section id="page-boxes" class="page content" data-title="Progression" hidden>

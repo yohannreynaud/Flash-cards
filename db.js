@@ -140,7 +140,8 @@ async function fetchDeck(deck) {
 }
 
 // (Re-)imports a built-in deck when its CSV version changed. Card ids follow the CSV rows,
-// so progress survives as long as rows keep their order.
+// so progress survives as long as rows keep their order. Cards added by hand (custom: true)
+// are kept as they are.
 async function importBuiltinDeck(db, deck) {
   const meta = db.transaction('meta').objectStore('meta');
   if (await request(meta.get(`imported:${deck.id}`)) === deck.version) return;
@@ -148,10 +149,10 @@ async function importBuiltinDeck(db, deck) {
   const deckCards = await fetchDeck(deck);
   const tx = db.transaction(['cards', 'meta'], 'readwrite');
   const cards = tx.objectStore('cards');
-  const cursorReq = cards.index('deck').openKeyCursor(deck.id);
+  const cursorReq = cards.index('deck').openCursor(deck.id);
   cursorReq.onsuccess = () => {
     const cursor = cursorReq.result;
-    if (cursor) { cards.delete(cursor.primaryKey); cursor.continue(); }
+    if (cursor) { if (!cursor.value.custom) cursor.delete(); cursor.continue(); }
     else deckCards.forEach(card => cards.put(card));
   };
   tx.objectStore('meta').put(deck.version, `imported:${deck.id}`);
@@ -177,6 +178,44 @@ async function saveDeck(db, deck, deckCards) {
   const cards = tx.objectStore('cards');
   deckCards.forEach(card => cards.put(card));
   await txDone(tx);
+}
+
+// Adds or replaces one card. A new card starts in box 1 (shown as "Boîte 0"): pass its
+// progress entry to save both at once.
+async function putCard(db, card, entry = null) {
+  const tx = db.transaction(['cards', 'progress'], 'readwrite');
+  tx.objectStore('cards').put(card);
+  if (entry) tx.objectStore('progress').put(entry);
+  await txDone(tx);
+}
+
+// Removes one card and its progress.
+async function deleteCard(db, cardId) {
+  const tx = db.transaction(['cards', 'progress'], 'readwrite');
+  tx.objectStore('cards').delete(cardId);
+  tx.objectStore('progress').delete(cardId);
+  await txDone(tx);
+}
+
+// The deck's language, guessed from its cards when it wasn't chosen: 'ja' when a front has
+// kana, 'zh' when one has Chinese characters, 'en' when the name says English, else 'other'.
+function guessLanguage(deckCards, name = '') {
+  if (deckCards.some(c => /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c.front))) return 'ja';
+  if (deckCards.some(c => /\p{Script=Han}/u.test(c.front))) return 'zh';
+  if (/anglais|english/i.test(name)) return 'en';
+  return 'other';
+}
+
+// A deck's cards as a CSV the import reads back (header row, all 7 columns).
+function cardsToCsv(deckCards) {
+  const quote = value => (/[",\n\r;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+  const header = ['Recto', 'Verso', 'Prononciation', 'Exemple', "Pinyin de l'exemple", 'Traduction', 'Éléments'];
+  const rows = deckCards.map(card => [
+    card.front, card.back, card.pronunciation || '', card.example || '', card.examplePronunciation || '',
+    card.exampleTranslation || '',
+    (card.elements || []).map(({ item, explanation }) => (explanation ? `${item} : ${explanation}` : item)).join('\n'),
+  ]);
+  return [header, ...rows].map(row => row.map(quote).join(',')).join('\r\n') + '\r\n';
 }
 
 // Removes a deck with its cards and their progress.

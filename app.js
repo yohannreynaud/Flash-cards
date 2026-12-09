@@ -1,8 +1,8 @@
 // Shipped with the app and always available; the first one is the default. Imported decks
 // are kept in IndexedDB. Bump a deck's version when its CSV changes, so phones re-import it.
 const BUILTIN_DECKS = [
-  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 8 },
-  { id: 'english-c1', name: 'Anglais C1-C2', url: 'data/english-c1.csv', version: 4 },
+  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 8, language: 'zh' },
+  { id: 'english-c1', name: 'Anglais C1-C2', url: 'data/english-c1.csv', version: 4, language: 'en' },
 ];
 const DEFAULT_DECK = BUILTIN_DECKS[0];
 
@@ -1201,7 +1201,8 @@ function renderBoxCounts() {
   renderRows(document.getElementById('box-counts'), rows);
 }
 
-// One row per deck: tap it to practise it; imported decks also get a delete button.
+// One row per deck: tap it to practise it; imported decks also get a delete button. Under it,
+// buttons to add a card by hand, list its cards (to edit, delete or export them).
 async function renderDecks() {
   const list = document.getElementById('deck-list');
   const counts = await Promise.all(decks.map(d => (d === activeDeck ? cards.length
@@ -1220,11 +1221,24 @@ async function renderDecks() {
       remove.addEventListener('click', () => removeDeck(deck));
       li.append(remove);
     }
+    const actions = Object.assign(document.createElement('div'), { className: 'deck-actions' });
+    const add = Object.assign(document.createElement('button'), { type: 'button', className: 'deck-add', textContent: '+ Ajouter une carte' });
+    add.addEventListener('click', () => openCardForm({ deck, returnTo: 'decks' }));
+    const list = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Cartes' });
+    list.addEventListener('click', () => openDeckCards(deck));
+    const exportBtn = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Exporter' });
+    exportBtn.addEventListener('click', () => exportDeck(deck));
+    actions.append(add, list, exportBtn);
+    li.append(actions);
     return li;
   }));
 }
 
 async function chooseDeck(deck) {
+  if (deck !== activeDeck && db && !await countCards(db, deck.id)) {
+    showToast('Ce deck est vide : ajoutez-lui une carte d\'abord');
+    return;
+  }
   if (deck !== activeDeck) {
     await loadDeck(deck);
     if (db) await setMeta(db, 'activeDeck', deck.id);
@@ -1330,7 +1344,7 @@ deckFile.addEventListener('change', async () => {
     if (!deckCards.length) { showToast('⚠︎ Aucune carte trouvée dans ce fichier'); return; }
     const name = prompt('Nom du deck', file.name.replace(/\.[^.]+$/, ''))?.trim();
     if (!name) return;
-    const deck = { id, name };
+    const deck = { id, name, language: guessLanguage(deckCards, name) };
     await saveDeck(db, deck, deckCards);
     decks.push(deck);
     renderDecks();
@@ -1340,6 +1354,320 @@ deckFile.addEventListener('change', async () => {
     showToast('⚠︎ Import impossible');
   }
 });
+
+// ------------------------------
+// Cards added by hand, from the Decks page: a form whose labels and examples follow the
+// deck's language, the list of a deck's cards (to edit or delete one) and the CSV export.
+// A new card starts in "Boîte 0". Cards added by hand are marked custom: a built-in deck's
+// update keeps them, and only they can be edited in a built-in deck.
+// ------------------------------
+const LANGUAGES = {
+  zh: {
+    front: '我们', frontHelp: 'Caractères seuls, sans le pinyin.', back: 'nous',
+    pronunciationLabel: 'Pinyin', pronunciation: 'wǒmen', pronunciationHelp: 'Avec les accents de ton.',
+    example: '我们是朋友。', examplePronunciationLabel: "Pinyin de l'exemple", examplePronunciation: 'Wǒmen shì péngyou.',
+    translation: 'Nous sommes amis.', elements: '我 : je, moi\n们 : marque du pluriel',
+  },
+  ja: {
+    front: '私', frontHelp: 'Le mot tel qu\'il s\'écrit, en kanji ou en kana.', back: 'je, moi',
+    pronunciationLabel: 'Prononciation (kana et rōmaji)', pronunciation: 'わたし (watashi)',
+    pronunciationHelp: 'Le rōmaji entre parenthèses permet de retrouver la carte dans la recherche.',
+    example: '私は学生です。', examplePronunciationLabel: "Prononciation de l'exemple (kana)", examplePronunciation: 'わたしは がくせいです。',
+    translation: 'Je suis étudiant.', elements: '私 : privé, personnel ; aussi « je »',
+  },
+  en: {
+    front: 'to undermine sth/sb', frontHelp: 'Les articles, « sth », « sb », « + adj » et le texte entre parenthèses s\'affichent en gris.',
+    back: 'saper, affaiblir', pronunciationLabel: 'Prononciation (API)', pronunciation: '/ˌʌndəˈmaɪn/', pronunciationHelp: '',
+    example: 'Constant criticism can undermine a child\'s confidence.', examplePronunciationLabel: '',
+    translation: 'Les critiques constantes peuvent saper la confiance d\'un enfant.', elements: '',
+  },
+  other: {
+    front: '', frontHelp: '', back: '', pronunciationLabel: 'Prononciation', pronunciation: '', pronunciationHelp: '',
+    example: '', examplePronunciationLabel: "Prononciation de l'exemple", examplePronunciation: '', translation: '', elements: '',
+  },
+};
+
+const form = {
+  el: document.getElementById('card-form'),
+  page: document.getElementById('page-card-form'),
+  deckFields: document.getElementById('deck-fields'),
+  deckName: document.getElementById('f-deck-name'),
+  deckLanguage: document.getElementById('f-deck-language'),
+  deckLabel: document.getElementById('form-deck'),
+  front: document.getElementById('f-front'),
+  frontHelp: document.getElementById('f-front-help'),
+  back: document.getElementById('f-back'),
+  pronunciation: document.getElementById('f-pronunciation'),
+  pronunciationLabel: document.getElementById('f-pronunciation-label'),
+  pronunciationHelp: document.getElementById('f-pronunciation-help'),
+  more: document.getElementById('more-fields'),
+  example: document.getElementById('f-example'),
+  examplePronunciationGroup: document.getElementById('f-example-pronunciation-group'),
+  examplePronunciationLabel: document.getElementById('f-example-pronunciation-label'),
+  examplePronunciation: document.getElementById('f-example-pronunciation'),
+  translation: document.getElementById('f-translation'),
+  elements: document.getElementById('f-elements'),
+  submit: document.getElementById('form-submit'),
+  remove: document.getElementById('form-delete'),
+  // What the form is doing: { deck (null for a new deck), card (when editing), returnTo }.
+  state: null,
+};
+
+function isBuiltin(deck) {
+  return BUILTIN_DECKS.includes(deck);
+}
+
+// Cards of a deck: the ones in memory for the active deck, else read from the database.
+async function deckCards(deck) {
+  return deck === activeDeck ? cards : getCards(db, deck.id);
+}
+
+async function deckLanguage(deck) {
+  return deck.language || guessLanguage(await deckCards(deck), deck.name);
+}
+
+function applyLanguage(language) {
+  const lang = LANGUAGES[language] || LANGUAGES.other;
+  const example = text => (text ? `ex. ${text}` : '');
+  form.front.placeholder = example(lang.front);
+  form.frontHelp.textContent = lang.frontHelp;
+  form.back.placeholder = example(lang.back);
+  form.pronunciationLabel.textContent = lang.pronunciationLabel;
+  form.pronunciation.placeholder = example(lang.pronunciation);
+  form.pronunciationHelp.textContent = lang.pronunciationHelp;
+  form.example.placeholder = example(lang.example);
+  // Latin-alphabet languages don't need the example's pronunciation.
+  form.examplePronunciationGroup.hidden = !lang.examplePronunciationLabel;
+  form.examplePronunciationLabel.textContent = lang.examplePronunciationLabel;
+  form.examplePronunciation.placeholder = example(lang.examplePronunciation);
+  form.translation.placeholder = example(lang.translation);
+  form.elements.placeholder = lang.elements ? `ex.\n${lang.elements}` : 'élément : explication';
+}
+
+function fillForm(card = {}) {
+  form.front.value = card.front || '';
+  form.back.value = card.back || '';
+  form.pronunciation.value = card.pronunciation || '';
+  form.example.value = card.example || '';
+  form.examplePronunciation.value = card.examplePronunciation || '';
+  form.translation.value = card.exampleTranslation || '';
+  form.elements.value = (card.elements || []).map(({ item, explanation }) => (explanation ? `${item} : ${explanation}` : item)).join('\n');
+  form.more.open = Boolean(card.example || card.examplePronunciation || card.exampleTranslation || card.elements?.length);
+}
+
+// deck: the deck to add to or edit in, or null to create a new deck first.
+// card: the card to edit. returnTo: the page to go back to.
+async function openCardForm({ deck = null, card = null, returnTo = 'decks' }) {
+  if (!db) { showToast('⚠︎ Impossible : stockage indisponible'); return; }
+  form.state = { deck, card, returnTo };
+  form.deckFields.hidden = Boolean(deck);
+  form.deckLabel.hidden = !deck;
+  form.deckLabel.textContent = deck ? `Deck : ${deck.name}` : '';
+  form.submit.textContent = card ? 'Enregistrer' : 'Ajouter';
+  form.remove.hidden = !card;
+  if (!deck) { form.deckName.value = ''; form.deckLanguage.value = 'zh'; }
+  applyLanguage(deck ? await deckLanguage(deck) : form.deckLanguage.value);
+  fillForm(card || {});
+  form.page.dataset.title = card ? 'Modifier la carte' : deck ? 'Nouvelle carte' : 'Nouveau deck';
+  showPage('card-form');
+  window.scrollTo(0, 0);
+  (deck ? form.front : form.deckName).focus();
+}
+
+form.deckLanguage.addEventListener('change', () => applyLanguage(form.deckLanguage.value));
+
+function cardFromForm(id, deckId, custom) {
+  const card = { id, deck: deckId, front: form.front.value.trim(), back: form.back.value.trim(), pronunciation: form.pronunciation.value.trim() };
+  if (custom) card.custom = true;
+  const example = form.example.value.trim(), translation = form.translation.value.trim();
+  const examplePronunciation = form.examplePronunciationGroup.hidden ? '' : form.examplePronunciation.value.trim();
+  const elements = parseElements(form.elements.value);
+  if (example) card.example = example;
+  if (examplePronunciation) card.examplePronunciation = examplePronunciation;
+  if (translation) card.exampleTranslation = translation;
+  if (elements.length) card.elements = elements;
+  return card;
+}
+
+// Keeps the deck being practised in step with a card added, changed or removed.
+function cardAdded(card, entry) {
+  cards.push(card);
+  progress.set(entry.id, entry);
+  if (practice && inSelection(entry)) { practice.boxes.set(card.id, 0); savePractice(); }
+  renderChart();
+}
+
+function cardChanged(card) {
+  const existing = cards.find(c => c.id === card.id);
+  if (!existing) return;
+  // Changed in place: the card on screen and the undo keep pointing to it.
+  Object.keys(existing).forEach(key => { if (!(key in card)) delete existing[key]; });
+  Object.assign(existing, card);
+  if (current === existing) render(current);
+}
+
+async function cardRemoved(id) {
+  cards = cards.filter(c => c.id !== id);
+  progress.delete(id);
+  if (practice?.boxes.delete(id)) savePractice();
+  if (evaluation?.left.delete(id)) saveEvaluation();
+  if (lastAnswer?.card.id === id) lastAnswer = null;
+  if (comingNext?.id === id) comingNext = null;
+  if (!cards.length) {
+    // Nothing left to practise in this deck: back to the default one.
+    await loadDeck(DEFAULT_DECK);
+    await setMeta(db, 'activeDeck', DEFAULT_DECK.id);
+  } else if (current?.id === id) {
+    current = null;
+    persist(fillFirstBox());
+    if (practice && !practice.boxes.size) { practice = null; ensurePractice(); }
+    checkSelection();
+    showNext();
+  } else renderChart();
+}
+
+form.el.addEventListener('submit', async event => {
+  event.preventDefault();
+  const { card: editing, returnTo } = form.state;
+  let { deck } = form.state;
+  if (!deck && !form.deckName.value.trim()) { showToast('⚠︎ Donnez un nom au deck'); form.deckName.focus(); return; }
+  if (!form.front.value.trim() || !form.back.value.trim()) {
+    showToast('⚠︎ Le recto et le verso sont obligatoires');
+    (form.front.value.trim() ? form.back : form.front).focus();
+    return;
+  }
+  try {
+    if (!deck) {
+      deck = { id: `deck-${Date.now()}`, name: form.deckName.value.trim(), language: form.deckLanguage.value };
+      await saveDeck(db, deck, []);
+      decks.push(deck);
+      form.state.deck = deck;
+      form.deckFields.hidden = true;
+      form.deckLabel.hidden = false;
+      form.deckLabel.textContent = `Deck : ${deck.name}`;
+      form.page.dataset.title = menu.title.textContent = 'Nouvelle carte';
+    }
+    if (editing) {
+      const card = cardFromForm(editing.id, deck.id, editing.custom);
+      await putCard(db, card);
+      if (deck === activeDeck) cardChanged(card);
+      showToast('✅ Carte modifiée');
+      if (returnTo === 'deck-cards') openDeckCards(deck, true); else showPage(returnTo);
+      return;
+    }
+    // Card ids end with a number, like the CSV ones, so the card lists keep their order.
+    const card = cardFromForm(`${deck.id}-perso-${Date.now()}`, deck.id, true);
+    const entry = { id: card.id, box: 1 };
+    await putCard(db, card, entry);
+    if (deck === activeDeck) cardAdded(card, entry);
+    showToast(`✅ Carte ajoutée à « ${deck.name} » (Boîte 0)`);
+    // Ready for the next card of the same deck.
+    const keepOpen = form.more.open;
+    fillForm();
+    form.more.open = keepOpen;
+    form.front.focus();
+  } catch (err) {
+    console.error('[CARD] Erreur', err);
+    showToast('⚠︎ Enregistrement impossible');
+  }
+});
+
+document.getElementById('form-cancel').addEventListener('click', () => {
+  const { deck, returnTo } = form.state;
+  if (returnTo === 'deck-cards' && deck) openDeckCards(deck, true); else showPage('decks');
+});
+
+form.remove.addEventListener('click', async () => {
+  const { deck, card } = form.state;
+  if (!card || !confirm(`Supprimer la carte « ${card.front} » et sa progression ?`)) return;
+  try {
+    await deleteCard(db, card.id);
+    if (deck === activeDeck) await cardRemoved(card.id);
+    showToast('✅ Carte supprimée');
+    openDeckCards(deck, true);
+  } catch (err) {
+    console.error('[CARD] Erreur', err);
+    showToast('⚠︎ Suppression impossible');
+  }
+});
+
+// The cards of one deck, filtered like the search; tapping one opens it in the form.
+const deckList = {
+  page: document.getElementById('page-deck-cards'),
+  filter: document.getElementById('deck-cards-filter'),
+  status: document.getElementById('deck-cards-status'),
+  list: document.getElementById('deck-cards-list'),
+  deck: null,
+  entries: [],
+};
+const DECK_LIST_LIMIT = 200;
+
+// keepFilter: coming back from the form, the list stays filtered as it was.
+async function openDeckCards(deck, keepFilter = false) {
+  if (!db) { showToast('⚠︎ Impossible : stockage indisponible'); return; }
+  deckList.deck = deck;
+  deckList.entries = (await deckCards(deck)).slice().sort((a, b) => cardNumber(a) - cardNumber(b))
+    .map(card => searchEntry(card, deck));
+  deckList.page.dataset.title = deck.name;
+  if (!keepFilter) deckList.filter.value = '';
+  showPage('deck-cards');
+  renderDeckCards();
+}
+
+function renderDeckCards() {
+  const { deck, entries } = deckList;
+  const query = deckList.filter.value;
+  const shown = query.trim() ? searchCards(entries, query) : entries;
+  deckList.status.textContent = !entries.length ? 'Aucune carte : ajoutez-en une.'
+    : !shown.length ? 'Aucune carte trouvée'
+    : `${shown.length} carte${shown.length > 1 ? 's' : ''}${shown.length > DECK_LIST_LIMIT ? `, les ${DECK_LIST_LIMIT} premières affichées` : ''}`
+      + (isBuiltin(deck) ? ' · seules les cartes « perso » sont modifiables' : '');
+  deckList.list.replaceChildren(...shown.slice(0, DECK_LIST_LIMIT).map(({ card }) => {
+    const row = cardRow(card, () => {
+      if (isBuiltin(deck) && !card.custom) { showToast('Les cartes d\'origine d\'un deck intégré ne sont pas modifiables'); return; }
+      openCardForm({ deck, card, returnTo: 'deck-cards' });
+    }, isBuiltin(deck) && card.custom ? 'perso' : '');
+    row.querySelector('.search-deck')?.classList.add('custom-tag');
+    return row;
+  }));
+}
+
+deckList.filter.addEventListener('input', renderDeckCards);
+deckList.filter.addEventListener('keydown', event => { if (event.key === 'Enter') deckList.filter.blur(); });
+document.getElementById('deck-cards-add').addEventListener('click', () => openCardForm({ deck: deckList.deck, returnTo: 'deck-cards' }));
+document.getElementById('deck-cards-export').addEventListener('click', () => exportDeck(deckList.deck));
+document.getElementById('deck-cards-back').addEventListener('click', () => showPage('decks'));
+document.getElementById('new-deck').addEventListener('click', () => openCardForm({ deck: null, returnTo: 'decks' }));
+
+// Saves a deck as a CSV the import reads back: through the share sheet on a phone (to
+// "Enregistrer dans Fichiers"…), else as a download.
+async function exportDeck(deck) {
+  try {
+    const list = db ? await deckCards(deck) : await fetchDeck(deck);
+    if (!list.length) { showToast('Ce deck est vide'); return; }
+    const csv = cardsToCsv(list.slice().sort((a, b) => cardNumber(a) - cardNumber(b)));
+    const name = `${deck.name.replace(/[\\/:*?"<>|]+/g, '-')}.csv`;
+    const file = new File(['﻿' + csv], name, { type: 'text/csv' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: deck.name });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast(`✅ ${list.length} carte${list.length > 1 ? 's' : ''} exportée${list.length > 1 ? 's' : ''}`);
+  } catch (err) {
+    console.error('[EXPORT] Erreur', err);
+    showToast('⚠︎ Export impossible');
+  }
+}
 
 // ------------------------------
 // Search: the cards of the current deck, by characters, pinyin (any or no tones) or French.

@@ -13,6 +13,18 @@ An offline flashcard PWA for learning HSK 3.0 Chinese vocabulary (French meaning
 - When a card isn't known, the lightbulb **Indice** button under the word on the front shows the card's example sentence in place of the button, without its translation or pronunciation. Every card of the built-in decks has an example sentence. Using a hint doesn't change how the card is answered or scored. The button is hidden on cards of imported decks that have no example.
 - A service worker (`sw.js`) caches every file, so the app works in airplane mode.
 
+## Adding cards by hand
+
+On the **Decks** page, each deck has three buttons under its name:
+
+- **+ Ajouter une carte** opens a form with the import's columns. Only **Recto** and **Verso** are required; the example, its pronunciation, its translation and the elements are behind **Plus de champs**. Labels and examples follow the deck's language: pinyin for Chinese, kana and rōmaji for Japanese, IPA for English (no example pronunciation). After **Ajouter**, the form stays open for the next card. A new card goes straight into Boîte 0.
+- **Cartes** lists the deck's cards with a filter (same matching as the search). Tapping a card opens it in the form to edit or delete it.
+- **Exporter** saves the deck as a CSV the import reads back (all 7 columns, with a header): through the share sheet on a phone, as a download elsewhere. The data only lives on the phone, so this is also the way to back up a deck.
+
+**Nouveau deck**, next to **Import Deck**, asks for a name and a language (Chinese, Japanese, English or other), then opens the same form; the deck is created with its first card. A deck with no card can't be selected.
+
+Cards added by hand are stored with `custom: true` and ids like `hsk1-perso-<timestamp>`. Built-in decks accept them too: `importBuiltinDeck` keeps them when the deck's CSV version changes, they show a **perso** tag in the card list, and only they can be edited there (the built-in cards come from the CSV). Decks store their `language` (`zh`, `ja`, `en`, `other`); decks imported before this was added get it guessed from their cards (`guessLanguage` in `db.js`).
+
 ## Importing a deck
 
 On the **Decks** page, **Import Deck** reads a CSV file (UTF-8, `,` or `;` separator) with one card per row. The same instructions are shown under the button. **Copier les instructions pour une IA** copies a self-contained French prompt (`AI_DECK_PROMPT` in `app.js`) to paste into an AI assistant so it writes a deck in this format; keep it in line with `cardsFromCsv` in `db.js`.
