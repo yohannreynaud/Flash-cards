@@ -595,6 +595,8 @@ const aids = {
   elementsBlock: document.getElementById('aids-elements-block'),
   elements: document.getElementById('aids-elements'),
   relatedBlock: document.getElementById('aids-related-block'),
+  confusableBlock: document.getElementById('aids-confusable-block'),
+  confusable: document.getElementById('aids-confusable'),
   related: document.getElementById('aids-related'),
   previous: document.getElementById('aids-previous'),
   shown: null,     // { card, withBack } on display
@@ -618,9 +620,26 @@ function relatedWords(card) {
   })).filter(group => group.cards.length);
 }
 
-// True when the card's sheet has something to show: aids or related words.
+// Chinese cards only: the pinyin without tones ("mǎi" and "mài" both give "mai"), or ''.
+// Japanese cards (kana in the pronunciation) and other languages are left out.
+function toneless(card) {
+  if (!/\p{Script=Han}/u.test(card.front) || !card.pronunciation
+    || /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(card.pronunciation)) return '';
+  return pinyinKey(card.pronunciation);
+}
+
+// Other cards of the active deck pronounced the same but for the tones (or exactly the
+// same), in the deck's order: "À ne pas confondre" in the sheet.
+function confusableWords(card) {
+  const key = toneless(card);
+  if (!key) return [];
+  return cards.filter(other => other.id !== card.id && other.front !== card.front && toneless(other) === key)
+    .sort((a, b) => cardNumber(a) - cardNumber(b));
+}
+
+// True when the card's sheet has something to show: aids, words not to confuse, related words.
 function hasSheet(card) {
-  return hasAids(card) || relatedWords(card).length > 0;
+  return hasAids(card) || confusableWords(card).length > 0 || relatedWords(card).length > 0;
 }
 
 // A row showing a card's front and pinyin on the left, its back (and deck) on the right.
@@ -692,6 +711,9 @@ function showInSheet(card, withBack) {
     return group;
   }));
   aids.relatedBlock.hidden = !groups.length;
+  const confusable = confusableWords(card);
+  aids.confusable.replaceChildren(...confusable.map(word => cardRow(word, () => openRelated(word))));
+  aids.confusableBlock.hidden = !confusable.length;
 }
 
 function aidsOpen() {
