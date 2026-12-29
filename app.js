@@ -629,7 +629,7 @@ function toneless(card) {
 }
 
 // Other cards of the active deck pronounced the same but for the tones (or exactly the
-// same), in the deck's order: "À ne pas confondre" in the sheet.
+// same), in the deck's order: "Même écriture, autres tons" in the sheet, before the elements.
 function confusableWords(card) {
   const key = toneless(card);
   if (!key) return [];
@@ -1306,7 +1306,7 @@ COLONNES
 7. Éléments : les éléments remarquables du mot, un par ligne, au format « élément : explication » (coupé au premier deux-points). Facultatif.
 
 SELON LA LANGUE
-- Chinois : Recto = caractères seuls, sans pinyin (ex. 我们). Prononciation = pinyin avec les accents de ton (ex. wǒmen). Pinyin de l'exemple = pinyin de la phrase avec accents et ponctuation (ex. Wǒmen shì péngyou.). Éléments = un caractère ou composant par ligne : sa clé (radical) et sa partie phonétique, avec leur sens (ex. 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)). L'application relie automatiquement les mots qui partagent un caractère, et la recherche accepte le pinyin avec ou sans tons.
+- Chinois : Recto = caractères seuls, sans pinyin (ex. 我们). Prononciation = pinyin avec les accents de ton (ex. wǒmen). Pinyin de l'exemple = pinyin de la phrase avec accents et ponctuation (ex. Wǒmen shì péngyou.). Éléments = un caractère ou composant par ligne : sa clé (radical) et sa partie phonétique, avec leur sens (ex. 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)). Le pinyin doit être exact et toujours accentué (pas de chiffres ni de ton oublié) : l'application liste sur la fiche de chaque mot les autres mots du deck qui ont le même pinyin aux tons près (ex. 买 mǎi / 卖 mài), relie automatiquement les mots qui partagent un caractère, et la recherche accepte le pinyin avec ou sans tons.
 - Japonais : Recto = le mot tel qu'il s'écrit (kanji ou kana). Prononciation = kana puis rōmaji entre parenthèses (ex. わたし (watashi)) ; le rōmaji est indispensable à la recherche. Pinyin de l'exemple = la phrase en kana, mots séparés par des espaces (ex. わたしは がくせいです。). Éléments = pour chaque kanji : sens et lectures (ex. 私 : privé, personnel ; aussi « je » (シ / わたくし)).
 - Autres langues (anglais, espagnol…) : Prononciation = API entre barres obliques (ex. /ˈmɪtɪɡeɪt/). Pinyin de l'exemple et Éléments en général vides. Au recto, les articles (a, an, the), « sth », « sb », « + adj » et le texte entre parenthèses s'affichent en gris : on peut les utiliser pour indiquer la construction (ex. to undermine sth/sb).
 
