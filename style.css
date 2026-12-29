@@ -766,6 +766,7 @@ footer { padding: 0 20px 20px; }
 /* Related words in the card sheet: other cards of the deck sharing a character, by character. */
 .sheet-related-group + .sheet-related-group { margin-top: 14px; }
 .sheet-related-char { margin: 0 0 2px; font-size: 1.6rem; font-weight: 600; }
+.sheet-key-name { margin-left: 10px; font-size: 0.95rem; font-weight: 400; color: var(--muted); }
 .sheet-grab { position: relative; }
 .sheet-previous {
   position: absolute;

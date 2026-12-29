@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION whenever an app file changes so phones pick up the new version.
-const CACHE_VERSION = 'v77';
+const CACHE_VERSION = 'v78';
 const CACHE = `flashcards-${CACHE_VERSION}`;
 
 const ASSETS = [
@@ -8,6 +8,7 @@ const ASSETS = [
   'style.css',
   'db.js',
   'search.js',
+  'radicals.js',
   'app.js',
   'manifest.webmanifest',
   'data/hsk1.csv',

@@ -598,6 +598,8 @@ const aids = {
   confusableBlock: document.getElementById('aids-confusable-block'),
   confusable: document.getElementById('aids-confusable'),
   related: document.getElementById('aids-related'),
+  sameKeyBlock: document.getElementById('aids-same-key-block'),
+  sameKey: document.getElementById('aids-same-key'),
   previous: document.getElementById('aids-previous'),
   shown: null,     // { card, withBack } on display
   history: [],     // cards left by opening a related word, to come back to
@@ -620,6 +622,41 @@ function relatedWords(card) {
   })).filter(group => group.cards.length);
 }
 
+// The key (Kangxi radical) of a character: { num, form } with the form as written in it (辶 for
+// 这), or undefined. Built from radicals.js on first use.
+let radicalMap = null;
+function radicalOf(char) {
+  if (!radicalMap) {
+    radicalMap = new Map();
+    for (const line of RADICAL_TABLE.split('\n')) {
+      const [num, form, chars] = line.split(' ');
+      for (const c of chars) radicalMap.set(c, { num: Number(num), form });
+    }
+  }
+  return radicalMap.get(char);
+}
+
+// Other cards of the active deck with a character sharing a key with one of this card's
+// characters, grouped by key: [{ form, name, cards }], in the order of the card's characters.
+// A card counts only through a character that isn't in this card (这个 isn't listed for 这,
+// 这边 is, through 边): words sharing a character are already under "Mots liés".
+function sameKeyWords(card) {
+  const own = hanChars(card.front);
+  const groups = new Map();
+  for (const char of own) {
+    const radical = radicalOf(char);
+    if (radical && !groups.has(radical.num)) groups.set(radical.num, { form: radical.form, name: RADICAL_NAMES[radical.num], cards: [] });
+  }
+  if (!groups.size) return [];
+  for (const other of cards) {
+    if (other.id === card.id || other.front === card.front) continue;
+    const nums = new Set(hanChars(other.front).filter(c => !own.includes(c)).map(c => radicalOf(c)?.num));
+    for (const [num, group] of groups) if (nums.has(num)) group.cards.push(other);
+  }
+  return [...groups.values()].filter(group => group.cards.length)
+    .map(group => ({ ...group, cards: group.cards.sort((a, b) => cardNumber(a) - cardNumber(b)) }));
+}
+
 // Chinese cards only: the pinyin without tones ("mǎi" and "mài" both give "mai"), or ''.
 // Japanese cards (kana in the pronunciation) and other languages are left out.
 function toneless(card) {
@@ -639,7 +676,8 @@ function confusableWords(card) {
 
 // True when the card's sheet has something to show: aids, words not to confuse, related words.
 function hasSheet(card) {
-  return hasAids(card) || confusableWords(card).length > 0 || relatedWords(card).length > 0;
+  return hasAids(card) || confusableWords(card).length > 0 || relatedWords(card).length > 0
+    || sameKeyWords(card).length > 0;
 }
 
 // A row showing a card's front and pinyin on the left, its back (and deck) on the right.
@@ -711,6 +749,17 @@ function showInSheet(card, withBack) {
     return group;
   }));
   aids.relatedBlock.hidden = !groups.length;
+  const keys = sameKeyWords(card);
+  aids.sameKey.replaceChildren(...keys.map(({ form, name, cards: words }) => {
+    const group = Object.assign(document.createElement('div'), { className: 'sheet-related-group' });
+    const list = Object.assign(document.createElement('ul'), { className: 'rows search-results' });
+    list.append(...words.map(word => cardRow(word, () => openRelated(word))));
+    const heading = Object.assign(document.createElement('h4'), { className: 'sheet-related-char', textContent: form });
+    heading.append(Object.assign(document.createElement('span'), { className: 'sheet-key-name', textContent: `clé : ${name}` }));
+    group.append(heading, list);
+    return group;
+  }));
+  aids.sameKeyBlock.hidden = !keys.length;
   const confusable = confusableWords(card);
   aids.confusable.replaceChildren(...confusable.map(word => cardRow(word, () => openRelated(word))));
   aids.confusableBlock.hidden = !confusable.length;
