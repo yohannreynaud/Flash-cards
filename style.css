@@ -828,3 +828,91 @@ textarea.field { resize: vertical; }
 .form-delete { color: var(--accent); }
 .form-delete[hidden] { display: none; }
 .deck-cards-filter { margin-bottom: 0; }
+
+/* Phrases mode: a card holding an example sentence, its deck words being mini-cards that turn
+   over on a tap and are answered by a swipe. Every part of a mini-card keeps its room, hidden
+   until it is turned over, so the sentence never moves. */
+.phrase-card[hidden] { display: none; }
+.phrase-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3 / 4;
+  max-height: 100%;
+  padding: 20px 14px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  touch-action: none;
+  overflow: hidden;
+}
+.phrase-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px 6px;
+  /* --fit shrinks the sentence when it doesn't fit on the card (set by app.js). */
+  font-size: calc(var(--fit, 1) * 1rem);
+}
+.phrase-group { display: flex; align-items: flex-start; gap: 2px; }
+.phrase-text { padding-top: calc(0.51em + 7.5px); font-size: 2em; line-height: 1.5; }
+.mini-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 6.5em;
+  padding: 4px 6px 6px;
+  border: 1.5px solid rgba(127, 127, 127, 0.35);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mini-card.animate { transition: transform 0.16s ease, opacity 0.16s ease; }
+.mini-card.target { border-color: var(--accent); }
+.mini-pinyin { font-size: 0.85em; line-height: 1.2; color: var(--accent); }
+.mini-word { font-size: 2em; line-height: 1.5; }
+.mini-meaning { font-size: 0.72em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.mini-box { font-size: 0.65em; color: var(--muted); }
+.mini-card:not(.flipped) :is(.mini-pinyin, .mini-meaning, .mini-box) { visibility: hidden; }
+.mini-card.flipping { animation: mini-flip 0.3s ease; }
+@keyframes mini-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.mini-card.appear { animation: mini-appear 0.25s ease both; }
+@keyframes mini-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.mini-card.swipe-known { box-shadow: 0 0 0 3px #2e7d32; }
+.mini-card.swipe-again { box-shadow: 0 0 0 3px #c62828; }
+.mini-card.swipe-keep { box-shadow: 0 0 0 3px #f9a825; }
+.mini-card.answered-known { border-color: #2e7d32; background: rgba(46, 125, 50, 0.12); }
+.mini-card.answered-again { border-color: #c62828; background: rgba(198, 40, 40, 0.12); }
+.mini-card.answered-keep { border-color: #f9a825; background: rgba(249, 168, 37, 0.14); }
+.mini-card[class*="answered-"] .mini-box { color: var(--ink); font-weight: 600; }
+.phrase-translation { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 2.6rem; text-align: center; }
+.phrase-pinyin { font-size: 0.95rem; color: var(--accent); }
+.phrase-meaning { font-size: 1rem; }
+.phrase-btn { background: none; font: inherit; }
+.phrase-row { display: flex; align-items: center; gap: 14px; }
+.phrase-count { white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
+.phrase-next {
+  padding: 8px 18px;
+  white-space: nowrap;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.phrase-next.ready { background: var(--accent); color: var(--accent-ink); }
+.phrase-hint { position: static; }
+.phrase-empty { color: var(--muted); text-align: center; }

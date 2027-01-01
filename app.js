@@ -55,13 +55,15 @@ let translated = false;       // the example's pinyin and translation are shown 
 let lastAnswer = null;
 // After an answer is undone, the card that had come up next, so it comes up again next.
 let comingNext = null;
-// Review modes: 'normal' (Leitner boxes), 'training' (answers not counted, virtual boxes) and
-// 'evaluation' (every studied card once). Each uses the boxes picked with the "Boîtes" button.
+// Review modes: 'normal' (Leitner boxes), 'training' (answers not counted, virtual boxes),
+// 'evaluation' (every studied card once) and 'phrases' (Chinese decks only: an example sentence
+// whose words are mini-cards, each answered as in Normal mode). Each uses the boxes picked with the "Boîtes" button.
 // Remembered on this phone.
 const MODES = {
   normal: { label: 'Normal' },
   training: { label: 'Entraînement' },
   evaluation: { label: 'Évaluation complète', short: 'Éval.' },
+  phrases: { label: 'Phrases' },
 };
 let mode = 'normal';
 try { const saved = localStorage.getItem('mode'); if (MODES[saved]) mode = saved; } catch {}
@@ -135,13 +137,14 @@ function showPicker() {
   pickerSelection = new Set(selectedBoxes || Array.from({ length: PICKER_BOXES }, (_, i) => i + 1));
   picker.hidden = false;
   swipe.el.hidden = true;
+  phraseEl.hidden = true;
   els.boxesBtn.setAttribute('aria-expanded', 'true');
   renderPicker();
 }
 
 function hidePicker() {
   picker.hidden = true;
-  swipe.el.hidden = false;
+  showReviewCard();
   els.boxesBtn.setAttribute('aria-expanded', 'false');
   renderChart();
 }
@@ -383,8 +386,8 @@ function renderChart(arrivedBox, shownBoxes = selectedBoxes) {
     // Boxes the current mode doesn't review are greyed out.
     li.classList.toggle('out-of-mode', Boolean(reviewed) && !reviewed.has(box));
   });
-  // New cards only come in in Normal mode, through box 0.
-  els.newCards.classList.toggle('out-of-mode', mode !== 'normal' || Boolean(reviewed && !reviewed.has(1)));
+  // New cards only come in in Normal and Phrases modes, through box 0.
+  els.newCards.classList.toggle('out-of-mode', (mode !== 'normal' && mode !== 'phrases') || Boolean(reviewed && !reviewed.has(1)));
   els.newCards.querySelector('.box-count').textContent = cards.length - progress.size;
   if (arrivedBox) {
     const plus = Object.assign(document.createElement('span'), { className: 'plus-one', textContent: '+1' });
@@ -836,6 +839,7 @@ aids.grab.addEventListener('pointercancel', endAidsDrag);
 
 // arrivedBox: the box the card just answered moved to, if it moved.
 function showNext(arrivedBox) {
+  if (mode === 'phrases') { showPhrase(); return; }
   current = drawCard();
   revealed = false;
   hinted = false;
@@ -1116,6 +1120,261 @@ swipe.el.addEventListener('pointerup', endSwipe);
 swipe.el.addEventListener('pointercancel', endSwipe);
 
 // ------------------------------
+// Phrases mode (Chinese decks): the front of a card shows an example sentence, each of its
+// deck words being a mini-card. A tap turns a mini-card over (pinyin, meaning, box); once turned,
+// it is answered by a swipe as in Normal mode (right: "Je savais", left: "À revoir", down:
+// "Garder", up: its comprehension aids). Several words are reviewed with one sentence.
+// The sentence is the example of the card Normal mode would draw (weighted by box, in the
+// chosen boxes), so the words of the lower boxes still come up most.
+// ------------------------------
+const phraseEl = document.getElementById('phrase-card');
+const MINI_SWIPE_THRESHOLD = 40;
+// { card: the drawn word, tokens: [{ text, card? }], ids: Set of the words' card ids,
+//   answers: Map card id -> { result, entry (progress before, or null), added }, translated }
+let phrase = null;
+
+// Only Chinese decks with example sentences have this mode.
+function phrasesAvailable() {
+  const language = activeDeck?.language || (cards.length ? guessLanguage(cards, activeDeck?.name || '') : null);
+  return language === 'zh' && cards.some(c => c.example);
+}
+
+// The swipe card or the phrase card, depending on the mode (the box picker hides both).
+function showReviewCard() {
+  if (!picker.hidden) return;
+  swipe.el.hidden = mode === 'phrases';
+  phraseEl.hidden = mode !== 'phrases';
+}
+
+// Draws the card whose example is shown, as Normal mode would draw a card, among those with an example.
+function drawPhraseCard() {
+  const byId = new Map(cards.map(c => [c.id, c]));
+  const hasExample = p => byId.get(p.id)?.example;
+  checkSelection();
+  let pool = [...progress.values()].filter(p => inSelection(p) && hasExample(p));
+  if (!pool.length) pool = [...progress.values()].filter(hasExample);
+  if (!pool.length) pool = cards.filter(c => c.example).map(c => ({ id: c.id, box: 1 }));
+  if (pool.length > 1 && phrase) pool = pool.filter(p => p.id !== phrase.card.id);
+  if (!pool.length) return null;
+  let r = Math.random() * pool.reduce((sum, p) => sum + weight(p), 0);
+  const picked = pool.find(p => (r -= weight(p)) < 0) || pool[pool.length - 1];
+  return byId.get(picked.id);
+}
+
+// Cuts a text into the deck's words, longest first from the left; the rest stays plain text.
+function segmentWords(text, byFront, longest) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    let card = null;
+    for (let len = Math.min(longest, text.length - i); len > 0 && !card; len--) {
+      card = byFront.get(text.slice(i, i + len)) || null;
+      if (card) { tokens.push({ text: card.front, card }); i += len; }
+    }
+    if (card) continue;
+    const last = tokens[tokens.length - 1];
+    if (last && !last.card) last.text += text[i];
+    else tokens.push({ text: text[i] });
+    i++;
+  }
+  return tokens;
+}
+
+// The drawn word is always one of the mini-cards, even when a longer word could overlap it.
+function sentenceTokens(card) {
+  const byFront = new Map();
+  cards.forEach(c => { if (/\p{Script=Han}/u.test(c.front) && !byFront.has(c.front)) byFront.set(c.front, c); });
+  const longest = Math.max(1, ...[...byFront.keys()].map(f => f.length));
+  const text = card.example;
+  const at = text.indexOf(card.front);
+  if (at < 0) return segmentWords(text, byFront, longest);
+  return [...segmentWords(text.slice(0, at), byFront, longest), { text: card.front, card },
+    ...segmentWords(text.slice(at + card.front.length), byFront, longest)];
+}
+
+function showPhrase() {
+  lastAnswer = null;
+  comingNext = null;
+  hideFailBanner();
+  const card = drawPhraseCard();
+  current = card;
+  revealed = false;
+  if (!card) {
+    phrase = null;
+    phraseEl.replaceChildren(Object.assign(document.createElement('p'), { className: 'phrase-empty', textContent: 'Aucune phrase d’exemple dans ce deck.' }));
+  } else {
+    const tokens = sentenceTokens(card);
+    phrase = { card, tokens, ids: new Set(tokens.filter(t => t.card).map(t => t.card.id)), answers: new Map(), flipped: new Set(), translated: false };
+    renderPhrase(true);
+  }
+  renderChart();
+  renderScore();
+  renderModeLabel();
+  renderAids(card || cards[0]);
+}
+
+const MINI_ARROW = { known: '↑', again: '↓', keep: '=' };
+
+function miniCard(token, appear) {
+  const { card } = token;
+  const answered = phrase.answers.get(card.id);
+  const flipped = phrase.flipped.has(card.id);
+  const el = Object.assign(document.createElement('button'), { type: 'button', className: 'mini-card' });
+  el.dataset.id = card.id;
+  el.classList.toggle('target', card === phrase.card);
+  el.classList.toggle('flipped', flipped);
+  if (answered) el.classList.add(`answered-${answered.result}`);
+  if (appear) el.classList.add('appear');
+  const p = progress.get(card.id);
+  const box = answered ? `${MINI_ARROW[answered.result]} ${boxName(p.box)}` : p ? boxName(p.box) : 'Nouveau';
+  el.append(
+    Object.assign(document.createElement('span'), { className: 'mini-pinyin', textContent: card.pronunciation || ' ' }),
+    Object.assign(document.createElement('span'), { className: 'mini-word', textContent: card.front }),
+    Object.assign(document.createElement('span'), { className: 'mini-meaning', textContent: card.back }),
+    Object.assign(document.createElement('span'), { className: 'mini-box', textContent: box }));
+  el.setAttribute('aria-label', flipped ? `${card.front}, ${card.pronunciation || ''}, ${card.back}, ${box}` : `${card.front} : toucher pour retourner`);
+  attachMiniSwipe(el, card);
+  return el;
+}
+
+// appear: a new sentence, its words fade in one after the other.
+function renderPhrase(appear = false) {
+  if (!phrase) return;
+  const sentence = Object.assign(document.createElement('div'), { className: 'phrase-sentence', lang: 'zh' });
+  // Punctuation stays with the word before it, so it never starts a line on its own.
+  let group = null;
+  phrase.tokens.forEach(token => {
+    const el = token.card ? miniCard(token, appear)
+      : Object.assign(document.createElement('span'), { className: 'phrase-text', textContent: token.text });
+    if (!token.card && group && !/\p{Script=Han}/u.test(token.text)) { group.append(el); return; }
+    group = Object.assign(document.createElement('span'), { className: 'phrase-group' });
+    group.append(el);
+    sentence.append(group);
+  });
+  const { card } = phrase;
+  const translation = Object.assign(document.createElement('div'), { className: 'phrase-translation' });
+  if (phrase.translated) {
+    translation.append(Object.assign(document.createElement('span'), { className: 'phrase-pinyin', textContent: card.examplePronunciation || '' }),
+      Object.assign(document.createElement('span'), { className: 'phrase-meaning', textContent: card.exampleTranslation || '' }));
+  } else if (card.examplePronunciation || card.exampleTranslation) {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'hint-btn phrase-btn' });
+    button.innerHTML = EXAMPLE_ICON;
+    button.append('Traduction');
+    button.addEventListener('click', () => { phrase.translated = true; renderPhrase(); });
+    translation.append(button);
+  }
+  const words = phrase.ids.size;
+  const done = phrase.answers.size;
+  const next = Object.assign(document.createElement('button'), { type: 'button', className: 'phrase-next', textContent: 'Phrase suivante →' });
+  next.classList.toggle('ready', done >= words);
+  next.addEventListener('click', () => showNext());
+  const status = Object.assign(document.createElement('span'), { className: 'phrase-count', textContent: `${done}/${words} mot${words > 1 ? 's' : ''} classé${done > 1 ? 's' : ''}` });
+  const hint = Object.assign(document.createElement('span'), { className: 'hint phrase-hint',
+    textContent: phrase.flipped.size ? '← À revoir · ↓ Garder · Je savais →' : 'Touchez un mot pour le retourner' });
+  const row = Object.assign(document.createElement('div'), { className: 'phrase-row' });
+  row.append(status, next);
+  phraseEl.replaceChildren(sentence, translation, row, hint);
+  fitPhrase(sentence);
+}
+
+// Shrinks a long sentence until the whole card fits on screen.
+function fitPhrase(sentence) {
+  let fit = 1;
+  sentence.style.setProperty('--fit', fit);
+  while (phraseEl.scrollHeight > phraseEl.clientHeight + 1 && fit > 0.45) {
+    fit -= 0.05;
+    sentence.style.setProperty('--fit', fit.toFixed(2));
+  }
+}
+
+// Answers a word as in Normal mode. A word answered again in this sentence gets its earlier
+// answer undone first, so only the last one counts.
+function answerWord(card, result) {
+  const earlier = phrase.answers.get(card.id);
+  if (earlier) undoWord(card.id, earlier);
+  let p = progress.get(card.id);
+  const entry = p ? { ...p } : null;
+  // A word never seen before comes into the boxes through box 1, as a new card would.
+  if (!p) { p = { id: card.id, box: 1 }; progress.set(card.id, p); }
+  const before = entry ? entry.box : 0;
+  if (result === 'known') { p.box++; p.fails = 0; }
+  if (result === 'again') { p.box = 1; p.fails = (p.fails || 0) + 1; }
+  const added = fillFirstBox();
+  phrase.answers.set(card.id, { result, entry, added: added.map(e => e.id) });
+  persist([p, ...added]);
+  renderChart(p.box !== before ? p.box : undefined);
+  renderScore();
+  if (result === 'again' && p.fails >= FAIL_STREAK_ALERT) showFailBanner(card, p.fails);
+  else hideFailBanner();
+  renderPhrase();
+}
+
+function undoWord(id, { entry, added }) {
+  phrase.answers.delete(id);
+  if (entry) { progress.set(id, entry); persist([entry]); }
+  else { progress.delete(id); if (db) clearProgress(db, [id]).catch(() => {}); }
+  // Cards put in box 1 by that answer go back out, unless answered since in this sentence.
+  const out = added.filter(a => !phrase.answers.has(a) && a !== id);
+  out.forEach(a => progress.delete(a));
+  if (db && out.length) clearProgress(db, out).catch(err => console.error('[DB] Annulation incomplète', err));
+}
+
+function miniResult(dx, dy) {
+  if (Math.abs(dx) >= Math.abs(dy)) return Math.abs(dx) > MINI_SWIPE_THRESHOLD ? (dx > 0 ? 'known' : 'again') : null;
+  if (dy < -MINI_SWIPE_THRESHOLD) return 'aids';
+  return dy > MINI_SWIPE_THRESHOLD ? 'keep' : null;
+}
+
+// A tap turns the mini-card over; once turned over, it is answered by a swipe.
+function attachMiniSwipe(el, card) {
+  const drag = { x: null, y: null, dx: 0, dy: 0, dragged: false };
+  const setDrag = (dx, dy) => {
+    const result = miniResult(dx, dy);
+    el.style.transform = !dx && !dy ? '' : result === 'aids' ? `translateY(${Math.max(dy / 4, -12)}px)` : `translate(${dx}px, ${Math.max(0, dy)}px) rotate(${dx / 8}deg)`;
+    ['known', 'again', 'keep'].forEach(r => el.classList.toggle(`swipe-${r}`, result === r));
+  };
+  el.addEventListener('pointerdown', event => {
+    drag.x = event.clientX; drag.y = event.clientY; drag.dx = drag.dy = 0; drag.dragged = false;
+    el.classList.remove('animate');
+  });
+  el.addEventListener('pointermove', event => {
+    if (drag.x === null) return;
+    drag.dx = event.clientX - drag.x;
+    drag.dy = event.clientY - drag.y;
+    if (!drag.dragged && Math.hypot(drag.dx, drag.dy) > 8) {
+      drag.dragged = true;
+      el.setPointerCapture(event.pointerId);
+    }
+    if (drag.dragged && phrase.flipped.has(card.id)) setDrag(drag.dx, drag.dy);
+  });
+  const end = () => {
+    if (drag.x === null) return;
+    drag.x = null;
+    if (!drag.dragged) return;
+    const result = phrase.flipped.has(card.id) ? miniResult(drag.dx, drag.dy) : null;
+    el.classList.add('animate');
+    if (!result || result === 'aids') {
+      setDrag(0, 0);
+      if (result === 'aids') { renderAids(card, true); openAids(); }
+      return;
+    }
+    el.style.transform = result === 'keep' ? 'translateY(50px)' : `translateX(${result === 'known' ? 90 : -90}px) rotate(${result === 'known' ? 12 : -12}deg)`;
+    el.style.opacity = '0';
+    setTimeout(() => answerWord(card, result), 160);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('click', () => {
+    if (drag.dragged || phrase.flipped.has(card.id)) return;   // the end of a swipe is not a tap
+    phrase.flipped.add(card.id);
+    revealed = true;
+    el.classList.add('flipped', 'flipping');
+    el.setAttribute('aria-label', `${card.front}, ${card.pronunciation || ''}, ${card.back}`);
+    phraseEl.querySelector('.phrase-hint').textContent = '← À revoir · ↓ Garder · Je savais →';
+  });
+}
+
+// ------------------------------
 // Review mode button, between the deck name and the score.
 // ------------------------------
 // The button names the mode; during an evaluation it also counts the cards evaluated so far.
@@ -1130,7 +1389,7 @@ function renderMode() {
   renderModeLabel();
   els.modeBtn.classList.toggle('limited', mode !== 'normal');
   renderChart();
-  els.modeMenu.replaceChildren(...Object.entries(MODES).map(([name, { label }]) => {
+  els.modeMenu.replaceChildren(...Object.entries(MODES).filter(([name]) => name !== 'phrases' || phrasesAvailable()).map(([name, { label }]) => {
     const li = document.createElement('li');
     li.setAttribute('role', 'none');
     const option = Object.assign(document.createElement('button'), { type: 'button', className: 'mode-option', textContent: label });
@@ -1142,6 +1401,7 @@ function renderMode() {
       if (name === 'normal' && current) showToast('Normal : les réponses font monter ou redescendre les cartes de boîte');
       if (name === 'evaluation' && current) showToast(`Évaluation : chacune des ${evaluation.total} cartes passera une fois`);
       if (name === 'training' && current) showToast('Entraînement : les réponses ne sont pas comptées');
+      if (name === 'phrases' && current) showToast('Phrases : touchez un mot pour le retourner, puis faites-le glisser', 3500);
     });
     li.append(option);
     return li;
@@ -1150,6 +1410,7 @@ function renderMode() {
 
 function setMode(next) {
   const changed = next !== mode;
+  const left = mode;
   mode = next;
   try { localStorage.setItem('mode', mode); } catch {}
   // Leaving a mode wipes its virtual boxes or its evaluation.
@@ -1163,7 +1424,8 @@ function setMode(next) {
   renderFrontHint();
   hideFailBanner();
   // An evaluation starts on a card of its own, a training on one of its cards.
-  if (evaluation || (practice && !practice.boxes.has(current.id))) showNext();
+  showReviewCard();
+  if (next === 'phrases' || left === 'phrases' || evaluation || (practice && !practice.boxes.has(current.id))) showNext();
 }
 
 function toggleModeMenu(show) {
@@ -1200,6 +1462,13 @@ async function loadDeck(deck) {
   delete els.counter.dataset.score;
   els.card.disabled = false;
   if (!picker.hidden) hidePicker();
+  // The Phrases mode needs a Chinese deck with example sentences.
+  if (mode === 'phrases' && !phrasesAvailable()) {
+    mode = 'normal';
+    try { localStorage.setItem('mode', mode); } catch {}
+  }
+  renderMode();
+  showReviewCard();
   loadSelectedBoxes();
   renderBoxesLabel();
   checkSelection();
@@ -1576,6 +1845,7 @@ function cardChanged(card) {
   Object.keys(existing).forEach(key => { if (!(key in card)) delete existing[key]; });
   Object.assign(existing, card);
   if (current === existing) render(current);
+  if (mode === 'phrases' && phrase?.ids.has(card.id)) renderPhrase();
 }
 
 async function cardRemoved(id) {
@@ -1589,7 +1859,7 @@ async function cardRemoved(id) {
     // Nothing left to practise in this deck: back to the default one.
     await loadDeck(DEFAULT_DECK);
     await setMeta(db, 'activeDeck', DEFAULT_DECK.id);
-  } else if (current?.id === id) {
+  } else if (current?.id === id || phrase?.ids.has(id)) {
     current = null;
     persist(fillFirstBox());
     if (practice && !practice.boxes.size) { practice = null; ensurePractice(); }
