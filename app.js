@@ -1192,6 +1192,96 @@ function sentenceTokens(card) {
     ...segmentWords(text.slice(at + card.front.length), byFront, longest)];
 }
 
+// Pinyin syllables, to give the words missing from the deck their pinyin from the example's.
+const PINYIN_SYLLABLE = /^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|ueng|ang|eng|ing|ong|uai|uan|ian|iao|van|ai|ei|ao|ou|an|en|er|in|un|vn|ia|ie|iu|ua|uo|ui|ue|ve|a|o|e|i|u|v)(r?)$/;
+const TONE_MARK = /[\u0300-\u036f]/g;
+
+// Splits one pinyin word ("xǐhuan", "nǚ'ér") into syllables, each with at most one tone mark.
+function pinyinSyllables(word) {
+  // Letters with their marks (tone, diaeresis) kept on them.
+  const letters = [];
+  for (const ch of word.normalize('NFD')) {
+    if (/[\u0300-\u036f]/.test(ch) && letters.length) letters[letters.length - 1] += ch;
+    else letters.push(ch);
+  }
+  const plain = s => s.replace(TONE_MARK, '').toLowerCase().replace(/ü/g, 'v');
+  // An erhua "r" (nǎr) is only tried when the word can't be split otherwise (shēngrì).
+  const split = (start, erhua) => {
+    if (start === letters.length) return [];
+    for (let end = Math.min(letters.length, start + 6); end > start; end--) {
+      const syllable = letters.slice(start, end).join('');
+      if ((syllable.match(/[\u0300\u0301\u030c\u0304]/g) || []).length > 1) continue;
+      const match = plain(syllable).match(PINYIN_SYLLABLE);
+      if (!match || (match[1] && !erhua)) continue;
+      const rest = split(end, erhua);
+      if (rest) return [syllable.normalize('NFC'), ...rest];
+    }
+    return null;
+  };
+  return split(0, false) || split(0, true);
+}
+
+// The syllables of an example's pinyin, in order, or null when it can't be split.
+function sentenceSyllables(pinyin) {
+  const words = (pinyin || '').split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+  const out = [];
+  for (const word of words) {
+    const syllables = pinyinSyllables(word);
+    if (!syllables) return null;
+    out.push(...syllables);
+  }
+  return out;
+}
+
+// Characters of the sentence missing from the deck become mini-cards too, for information only
+// (they aren't answered): their pinyin is read from the example's, matched syllable by syllable,
+// and a deck word holding their first character is given as a hint.
+function markExtraWords(tokens, card) {
+  const result = [];
+  tokens.forEach(token => {
+    if (token.card) { result.push(token); return; }
+    for (const part of token.text.match(/\p{Script=Han}+|[^\p{Script=Han}]+/gu) || []) {
+      result.push(/\p{Script=Han}/u.test(part) ? { text: part, extra: true } : { text: part });
+    }
+  });
+  const syllables = sentenceSyllables(card.examplePronunciation);
+  const counts = result.map(t => t.card ? (sentenceSyllables(t.card.pronunciation)?.length ?? t.text.length) : t.extra ? t.text.length : 0);
+  const aligned = syllables && syllables.length === counts.reduce((a, b) => a + b, 0);
+  let at = 0;
+  result.forEach((token, i) => {
+    if (token.extra) {
+      if (aligned) token.pinyin = syllables.slice(at, at + counts[i]).join('').toLowerCase();
+      // The shortest deck word holding the word, else its first character (没 → 没有).
+      const holding = part => cards.filter(c => c.front.includes(part)).sort((x, y) => x.front.length - y.front.length)[0];
+      const other = holding(token.text) || holding(token.text[0]);
+      token.hint = other ? `cf. ${other.front} : ${other.back}` : 'hors du deck';
+    }
+    at += counts[i];
+  });
+  return result;
+}
+
+// A word missing from the deck: it turns over, but isn't answered.
+function extraCard(token, index, appear) {
+  const key = `extra:${index}`;
+  const flipped = phrase.flipped.has(key);
+  const el = Object.assign(document.createElement('button'), { type: 'button', className: 'mini-card extra' });
+  el.classList.toggle('flipped', flipped);
+  if (appear) el.classList.add('appear');
+  el.append(
+    Object.assign(document.createElement('span'), { className: 'mini-pinyin', textContent: token.pinyin || ' ' }),
+    Object.assign(document.createElement('span'), { className: 'mini-word', textContent: token.text }),
+    Object.assign(document.createElement('span'), { className: 'mini-meaning', textContent: token.hint }),
+    Object.assign(document.createElement('span'), { className: 'mini-box', textContent: 'Hors deck' }));
+  el.setAttribute('aria-label', flipped ? `${token.text}, ${token.pinyin || ''}, ${token.hint}` : `${token.text} : toucher pour retourner`);
+  el.addEventListener('click', () => {
+    if (phrase.flipped.has(key)) return;
+    phrase.flipped.add(key);
+    el.classList.add('flipped', 'flipping');
+  });
+  return el;
+}
+
 function showPhrase() {
   lastAnswer = null;
   comingNext = null;
@@ -1203,7 +1293,7 @@ function showPhrase() {
     phrase = null;
     phraseEl.replaceChildren(Object.assign(document.createElement('p'), { className: 'phrase-empty', textContent: 'Aucune phrase d’exemple dans ce deck.' }));
   } else {
-    const tokens = sentenceTokens(card);
+    const tokens = markExtraWords(sentenceTokens(card), card);
     phrase = { card, tokens, ids: new Set(tokens.filter(t => t.card).map(t => t.card.id)), answers: new Map(), flipped: new Set(), translated: false };
     renderPhrase(true);
   }
@@ -1243,10 +1333,10 @@ function renderPhrase(appear = false) {
   const sentence = Object.assign(document.createElement('div'), { className: 'phrase-sentence', lang: 'zh' });
   // Punctuation stays with the word before it, so it never starts a line on its own.
   let group = null;
-  phrase.tokens.forEach(token => {
-    const el = token.card ? miniCard(token, appear)
+  phrase.tokens.forEach((token, index) => {
+    const el = token.card ? miniCard(token, appear) : token.extra ? extraCard(token, index, appear)
       : Object.assign(document.createElement('span'), { className: 'phrase-text', textContent: token.text });
-    if (!token.card && group && !/\p{Script=Han}/u.test(token.text)) { group.append(el); return; }
+    if (!token.card && !token.extra && group) { group.append(el); return; }
     group = Object.assign(document.createElement('span'), { className: 'phrase-group' });
     group.append(el);
     sentence.append(group);

@@ -916,3 +916,5 @@ textarea.field { resize: vertical; }
 .phrase-next.ready { background: var(--accent); color: var(--accent-ink); }
 .phrase-hint { position: static; }
 .phrase-empty { color: var(--muted); text-align: center; }
+/* A word of the sentence missing from the deck: turned over for its pinyin, never answered. */
+.mini-card.extra { border-style: dashed; }
