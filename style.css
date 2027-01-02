@@ -903,6 +903,7 @@ textarea.field { resize: vertical; }
 .phrase-row { display: flex; align-items: center; gap: 14px; }
 .phrase-count { white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
 .phrase-next {
+  touch-action: manipulation;
   padding: 8px 18px;
   white-space: nowrap;
   border: 1.5px solid var(--accent);

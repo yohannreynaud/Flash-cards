@@ -1132,6 +1132,7 @@ const MINI_SWIPE_THRESHOLD = 40;
 // { card: the drawn word, tokens: [{ text, card? }], ids: Set of the words' card ids,
 //   answers: Map card id -> { result, entry (progress before, or null), added }, translated }
 let phrase = null;
+let phraseNextAt = 0;   // when "Phrase suivante" last drew a sentence
 
 // Only Chinese decks with example sentences have this mode.
 function phrasesAvailable() {
@@ -1357,7 +1358,15 @@ function renderPhrase(appear = false) {
   const done = phrase.answers.size;
   const next = Object.assign(document.createElement('button'), { type: 'button', className: 'phrase-next', textContent: 'Phrase suivante →' });
   next.classList.toggle('ready', done >= words);
-  next.addEventListener('click', () => showNext());
+  // Taken on the finger's release rather than on the click, which Safari on iPhone can drop
+  // after a swipe; the click that follows (on the new sentence's button) is then ignored.
+  const goNext = () => {
+    if (Date.now() - phraseNextAt < 600) return;
+    phraseNextAt = Date.now();
+    showNext();
+  };
+  next.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') goNext(); });
+  next.addEventListener('click', goNext);
   const status = Object.assign(document.createElement('span'), { className: 'phrase-count', textContent: `${done}/${words} mot${words > 1 ? 's' : ''} classé${done > 1 ? 's' : ''}` });
   const hint = Object.assign(document.createElement('span'), { className: 'hint phrase-hint',
     textContent: phrase.flipped.size ? '← À revoir · ↓ Garder · Je savais →' : 'Touchez un mot pour le retourner' });
@@ -1437,9 +1446,12 @@ function attachMiniSwipe(el, card) {
     }
     if (drag.dragged && phrase.flipped.has(card.id)) setDrag(drag.dx, drag.dy);
   });
-  const end = () => {
+  const end = event => {
     if (drag.x === null) return;
     drag.x = null;
+    // Safari on iPhone can keep the finger captured by a mini-card removed from the page
+    // (each answer redraws the sentence), and then swallows the next tap: let it go first.
+    if (el.hasPointerCapture?.(event.pointerId)) el.releasePointerCapture(event.pointerId);
     if (!drag.dragged) return;
     const result = phrase.flipped.has(card.id) ? miniResult(drag.dx, drag.dy) : null;
     el.classList.add('animate');
