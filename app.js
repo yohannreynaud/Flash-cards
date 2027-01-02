@@ -1,7 +1,7 @@
 // Shipped with the app and always available; the first one is the default. Imported decks
 // are kept in IndexedDB. Bump a deck's version when its CSV changes, so phones re-import it.
 const BUILTIN_DECKS = [
-  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 8, language: 'zh' },
+  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 9, language: 'zh' },
   { id: 'english-c1', name: 'Anglais C1-C2', url: 'data/english-c1.csv', version: 4, language: 'en' },
 ];
 const DEFAULT_DECK = BUILTIN_DECKS[0];
