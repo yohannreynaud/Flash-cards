@@ -162,7 +162,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 下,"dessous, sous",xià,下个星期我们去商店。,Xià ge xīngqī wǒmen qù shāngdiàn.,"La semaine prochaine, nous allons au magasin.","下 : un trait court sous une ligne de base, la position basse ; aussi « suivant »"
 里,dedans,lǐ,他在房间里。,Tā zài fángjiān li.,Il est dans la chambre.,"田 : champ
 土 : terre ; 里 = le village, et forme simplifiée de 裏 (avec 衣, la doublure), l'intérieur"
-是,être,shì,我是法国人。,Wǒ shì Fǎguó rén.,Je suis français.,"日 : soleil
+是,être,shì,我是中国人。,Wǒ shì Zhōngguó rén.,Je suis chinois.,"日 : soleil
 𤴓 (forme de 疋) : pied ; à l'origine « droit, juste », puis le verbe être"
 有,avoir,yǒu,我有一个妹妹。,Wǒ yǒu yí ge mèimei.,J'ai une petite sœur.,"𠂇 : une main
 月 : ici la chair (⺼) ; une main qui tient de la viande, posséder"
@@ -178,7 +178,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 卖 : composant phonétique (forme simplifiée de 賣)"
 写,écrire,xiě,我会写汉字。,Wǒ huì xiě Hànzì.,Je sais écrire les caractères chinois.,"冖 : un couvercle (à l'origine 宀, le toit)
 与 : composant phonétique ; forme simplifiée de 寫"
-叫,s'appeler,jiào,他叫大卫。,Tā jiào Dàwèi.,Il s'appelle David.,"口 : clé de la bouche, crier, appeler
+叫,s'appeler,jiào,他叫什么名字？,Tā jiào shénme míngzi?,Comment s'appelle-t-il ?,"口 : clé de la bouche, crier, appeler
 丩 : composant phonétique (jiū)"
 来,venir,lái,你来我家吧。,Nǐ lái wǒ jiā ba.,Viens chez moi.,"来 : à l'origine le dessin d'un épi de blé (木 avec des épis), emprunté pour « venir »"
 回,retourner,huí,我回家了。,Wǒ huí jiā le.,Je suis rentré à la maison.,"回 : deux 口 emboîtés, un tourbillon qui revient sur lui-même"
@@ -316,7 +316,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 家 : maison, famille ; 宀 (toit) + 豕 (cochon), le toit sous lequel on élève le cochon"
 男,masculin,nán,那个男人是我爸爸。,Nà ge nánrén shì wǒ bàba.,Cet homme est mon père.,"田 : champ
 力 : force ; la force qui travaille aux champs, l'homme"
-女,féminin,nǚ,我有一个女儿。,Wǒ yǒu yí ge nǚ'ér.,J'ai une fille.,"女 : dessin d'une femme agenouillée, mains croisées ; clé de la femme dans 妈, 她, 好"
+女,féminin,nǚ,她是女老师。,Tā shì nǚ lǎoshī.,C'est une enseignante.,"女 : dessin d'une femme agenouillée, mains croisées ; clé de la femme dans 妈, 她, 好"
 男朋友,petit ami,nánpéngyou,她有男朋友吗？,Tā yǒu nán péngyou ma?,A-t-elle un petit ami ?,"男 : homme ; 田 (champ) + 力 (force), la force qui travaille aux champs
 朋 : ami ; 月 + 月, à l'origine deux rangs de coquillages côte à côte
 友 : ami ; deux mains (𠂇 + 又) qui s'entraident"
@@ -343,7 +343,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)"
 他们,"ils, eux",tāmen,他们是我的同学。,Tāmen shì wǒ de tóngxué.,Ce sont mes camarades de classe.,"他 : il ; 亻 (homme) + 也 (phonétique yě)
 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)"
-她们,elles,tāmen,她们是姐妹。,Tāmen shì jiěmèi.,Elles sont sœurs.,"她 : elle ; 女 (femme) + 也 (phonétique yě)
+她们,elles,tāmen,她们是我的朋友。,Tāmen shì wǒ de péngyou.,Ce sont mes amies.,"她 : elle ; 女 (femme) + 也 (phonétique yě)
 们 : marque du pluriel ; 亻 (homme) + 门 (porte, phonétique mén)"
 它,il/elle (chose),tā,它是我的猫。,Tā shì wǒ de māo.,C'est mon chat.,"宀 : toit (forme)
 匕 : à l'origine le dessin d'un serpent (蛇) ; pronom des choses et des animaux"
@@ -396,10 +396,10 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 学 : étudier ; ⺍ + 冖 (toit) + 子 (enfant), un enfant qui apprend sous un toit"
 中学,collège/lycée,zhōngxué,我弟弟在上中学。,Wǒ dìdi zài shàng zhōngxué.,Mon petit frère est au collège.,"中 : milieu ; 口 traversé par un trait, une flèche au centre de la cible
 学 : étudier ; ⺍ + 冖 (toit) + 子 (enfant), un enfant qui apprend sous un toit"
-国,pays,guó,中国是一个大国。,Zhōngguó shì yí ge dà guó.,La Chine est un grand pays.,"囗 : clé de l'enclos, les frontières
+国,pays,guó,你是哪国人？,Nǐ shì nǎ guó rén?,De quel pays es-tu ?,"囗 : clé de l'enclos, les frontières
 玉 : jade, le trésor du pays à l'intérieur"
 车,véhicule,chē,这是我的车。,Zhè shì wǒ de chē.,C'est ma voiture.,车 : dessin simplifié d'un char vu de dessus (roue et essieu) ; clé des véhicules
-火车,train,huǒchē,我坐火车去上海。,Wǒ zuò huǒchē qù Shànghǎi.,Je vais à Shanghai en train.,"火 : feu ; dessin de flammes
+火车,train,huǒchē,我坐火车去北京。,Wǒ zuò huǒchē qù Běijīng.,Je vais à Pékin en train.,"火 : feu ; dessin de flammes
 车 : véhicule ; dessin simplifié d'un char vu de dessus, roue et essieu"
 开车,conduire,kāichē,我爸爸会开车。,Wǒ bàba huì kāichē.,Mon père sait conduire.,"开 : ouvrir, faire marcher ; deux mains qui lèvent la barre (forme simplifiée de 開)
 车 : véhicule ; dessin simplifié d'un char vu de dessus, roue et essieu"
@@ -518,7 +518,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 买 : acheter ; vendre, c'est faire sortir ce qu'on a acheté"
 找,chercher,zhǎo,我在找我的手机。,Wǒ zài zhǎo wǒ de shǒujī.,Je cherche mon téléphone.,"扌 : clé de la main
 戈 : hallebarde ; chercher avec la main"
-给,donner,gěi,请给我一杯水。,Qǐng gěi wǒ yì bēi shuǐ.,"Donnez-moi un verre d'eau, s'il vous plaît.","纟 : clé de la soie, du fil
+给,donner,gěi,请给我一本书。,Qǐng gěi wǒ yì běn shū.,"Donnez-moi un livre, s'il vous plaît.","纟 : clé de la soie, du fil
 合 : réunir, composant phonétique"
 要,"vouloir, falloir",yào,你要什么？,Nǐ yào shénme?,Que veux-tu ?,"覀 : en haut, des mains (forme ancienne)
 女 : femme ; à l'origine une femme aux mains sur la taille (腰), emprunté pour « vouloir »"
@@ -571,7 +571,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 还,"encore, aussi",hái,我还没吃饭。,Wǒ hái méi chī fàn.,Je n'ai pas encore mangé.,"辶 : clé de la marche, revenir
 不 : forme simplifiée de la partie phonétique de 還"
 也,aussi,yě,我也是学生。,Wǒ yě shì xuésheng.,"Moi aussi, je suis étudiant.","也 : à l'origine le dessin d'un serpent ou d'un récipient, emprunté pour « aussi » ; phonétique dans 他, 她"
-对,correct,duì,你说得对。,Nǐ shuō de duì.,Tu as raison.,"又 : une main
+对,correct,duì,对，我是老师。,"Duì, wǒ shì lǎoshī.","Oui, c'est ça, je suis professeur.","又 : une main
 寸 : pouce, mesure ; mesurer face à face, être correct"
 手机,téléphone portable,shǒujī,我没有手机。,Wǒ méiyǒu shǒujī.,Je n'ai pas de téléphone portable.,"手 : main ; dessin d'une main aux cinq doigts
 机 : machine ; 木 (bois) + 几 (phonétique jī)"
@@ -580,7 +580,7 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 雨,pluie,yǔ,今天有雨。,Jīntiān yǒu yǔ.,Il va pleuvoir aujourd'hui.,雨 : dessin de gouttes qui tombent d'un nuage ; clé de la pluie et de la météo
 雪,neige,xuě,下雪了！,Xià xuě le!,Il neige !,"雨 : clé de la pluie
 彐 : une main, à l'origine 彗 (balai) ; la neige qu'on balaie"
-你好,bonjour,nǐhǎo,你好，我叫小明。,"Nǐ hǎo, wǒ jiào Xiǎo Míng.","Bonjour, je m'appelle Xiaoming.","你 : tu, toi ; 亻 (homme) + 尔 (phonétique ěr)
+你好,bonjour,nǐhǎo,你好，我是王老师。,"Nǐ hǎo, wǒ shì Wáng lǎoshī.","Bonjour, je suis le professeur Wang.","你 : tu, toi ; 亻 (homme) + 尔 (phonétique ěr)
 好 : bon, bien ; 女 (femme) + 子 (enfant), une mère avec son enfant"
 不要,ne pas vouloir,búyào,不要喝冷水。,Bú yào hē lěng shuǐ.,Ne bois pas d'eau froide.,"不 : non ; à l'origine une racine ou un calice de fleur, emprunté pour la négation
 要 : vouloir ; 覀 + 女, à l'origine une femme aux mains sur la taille (腰)"
@@ -603,3 +603,16 @@ Recto,Verso,Prononciation,Exemple,Pinyin de l'exemple,Traduction,Éléments
 止 (modifié) : le pied, la marche"
 等,attendre,děng,你等我一下。,Nǐ děng wǒ yíxià.,Attends-moi un instant.,"⺮ : clé du bambou, les tablettes qu'on range par rang
 寺 : composant phonétique (sì) ; d'où « rang », puis « attendre son tour »"
+门,porte,mén,请开门。,Qǐng kāi mén.,"Ouvre la porte, s'il te plaît.",门 : dessin d'une porte à deux battants
+次,fois,cì,请再说一次。,Qǐng zài shuō yí cì.,"Répète une fois, s'il te plaît.","冫 : deux traits (à l'origine 二, deux)
+欠 : un homme qui bâille ; d'où « à la suite, la fois suivante »"
+咖啡,café,kāfēi,我喜欢喝咖啡。,Wǒ xǐhuan hē kāfēi.,J'aime boire du café.,"咖 : 口 (bouche) + 加 (phonétique jiā), caractère de transcription
+啡 : 口 (bouche) + 非 (phonétique fēi), caractère de transcription"
+公园,parc,gōngyuán,我们去公园玩吧。,Wǒmen qù gōngyuán wán ba.,Allons jouer au parc.,"公 : public ; 八 (partager) + 厶 (le privé), ce qui est partagé par tous
+园 : jardin ; 囗 (enclos) + 元 (phonétique yuán)"
+意思,"sens, signification",yìsi,我觉得汉语很有意思。,Wǒ juéde Hànyǔ hěn yǒu yìsi.,Je trouve le chinois très intéressant.,"意 : idée ; 音 (son) au-dessus de 心 (cœur), ce que le cœur exprime
+思 : penser ; 田 (à l'origine le crâne) au-dessus de 心 (cœur)"
+生日,anniversaire,shēngrì,我的生日是五月。,Wǒ de shēngrì shì wǔ yuè.,Mon anniversaire est en mai.,"生 : naître ; une pousse qui sort de terre
+日 : soleil, jour ; dessin du soleil"
+快,"rapide, vite",kuài,他说话很快。,Tā shuōhuà hěn kuài.,Il parle très vite.,"忄 : clé du cœur
+夬 : composant phonétique (guài) ; d'où « content », puis « rapide »"

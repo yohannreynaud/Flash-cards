@@ -1,7 +1,7 @@
 // Shipped with the app and always available; the first one is the default. Imported decks
 // are kept in IndexedDB. Bump a deck's version when its CSV changes, so phones re-import it.
 const BUILTIN_DECKS = [
-  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 9, language: 'zh' },
+  { id: 'hsk1', name: 'HSK 1', url: 'data/hsk1.csv', version: 10, language: 'zh' },
   { id: 'english-c1', name: 'Anglais C1-C2', url: 'data/english-c1.csv', version: 4, language: 'en' },
 ];
 const DEFAULT_DECK = BUILTIN_DECKS[0];
@@ -1253,7 +1253,9 @@ function markExtraWords(tokens, card) {
     if (token.extra) {
       if (aligned) token.pinyin = syllables.slice(at, at + counts[i]).join('').toLowerCase();
       // The shortest deck word holding the word, else its first character (没 → 没有).
-      const holding = part => cards.filter(c => c.front.includes(part)).sort((x, y) => x.front.length - y.front.length)[0];
+      // Words starting with it come first (没 → 没有 rather than 这儿 for 儿).
+      const holding = part => cards.filter(c => c.front.includes(part))
+        .sort((x, y) => y.front.startsWith(part) - x.front.startsWith(part) || x.front.length - y.front.length)[0];
       const other = holding(token.text) || holding(token.text[0]);
       token.hint = other ? `cf. ${other.front} : ${other.back}` : 'hors du deck';
     }
